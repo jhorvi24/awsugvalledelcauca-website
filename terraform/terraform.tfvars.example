@@ -1,0 +1,13 @@
+# ============================================
+# Example Variables - AWS UG Valle del Cauca
+# Copy this file to terraform.tfvars and adjust values
+# ============================================
+
+aws_region             = "us-east-1"
+environment            = "prod"
+project_name           = "aws-ug-valle"
+bucket_name            = "aws-ug-valle-del-cauca-website"
+cloudfront_price_class = "PriceClass_100"
+
+# Uncomment and set if you have a custom domain
+# domain_name = "awsugvalle.co"

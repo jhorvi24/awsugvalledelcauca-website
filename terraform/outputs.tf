@@ -1,0 +1,38 @@
+# ============================================
+# Outputs - AWS UG Valle del Cauca Website
+# ============================================
+
+output "website_url" {
+  description = "CloudFront distribution URL for the website"
+  value       = "https://${aws_cloudfront_distribution.website.domain_name}"
+}
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID (useful for cache invalidation)"
+  value       = aws_cloudfront_distribution.website.id
+}
+
+output "cloudfront_domain_name" {
+  description = "CloudFront distribution domain name"
+  value       = aws_cloudfront_distribution.website.domain_name
+}
+
+output "s3_bucket_name" {
+  description = "Name of the S3 bucket hosting the website"
+  value       = aws_s3_bucket.website.id
+}
+
+output "s3_bucket_arn" {
+  description = "ARN of the S3 bucket"
+  value       = aws_s3_bucket.website.arn
+}
+
+output "acm_certificate_arn" {
+  description = "ARN of the ACM certificate (if custom domain is configured)"
+  value       = var.domain_name != "" ? aws_acm_certificate.website[0].arn : "N/A - No custom domain configured"
+}
+
+output "custom_domain_url" {
+  description = "Custom domain URL (if configured)"
+  value       = var.domain_name != "" ? "https://${var.domain_name}" : "N/A - Using CloudFront default domain"
+}
