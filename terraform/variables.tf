@@ -52,3 +52,10 @@ variable "cloudfront_price_class" {
     error_message = "Price class must be one of: PriceClass_100, PriceClass_200, PriceClass_All."
   }
 }
+
+
+variable "github_repository" {
+  description = "GitHub repository in format 'owner/repo' for OIDC deploy role (leave empty to skip)"
+  type        = string
+  default     = ""
+}

@@ -1,0 +1,62 @@
+name: Deploy Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  S3_BUCKET: aws-ug-valle-del-cauca-website
+
+jobs:
+  deploy:
+    name: Deploy to S3 + CloudFront
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync files to S3
+        run: |
+          aws s3 sync src/ s3://${{ env.S3_BUCKET }} \
+            --delete \
+            --cache-control "public, max-age=3600" \
+            --exclude ".git/*"
+
+      - name: Set long cache for static assets
+        run: |
+          aws s3 sync src/css/ s3://${{ env.S3_BUCKET }}/css/ \
+            --cache-control "public, max-age=604800"
+          aws s3 sync src/js/ s3://${{ env.S3_BUCKET }}/js/ \
+            --cache-control "public, max-age=604800"
+          aws s3 sync src/assets/ s3://${{ env.S3_BUCKET }}/assets/ \
+            --cache-control "public, max-age=604800"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+
+      - name: Deploy summary
+        run: |
+          echo "### Deploy exitoso! :rocket:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Bucket:** ${{ env.S3_BUCKET }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Region:** ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY

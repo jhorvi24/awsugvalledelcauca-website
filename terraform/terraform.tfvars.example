@@ -11,3 +11,7 @@ cloudfront_price_class = "PriceClass_100"
 
 # Uncomment and set if you have a custom domain
 # domain_name = "awsugvalle.co"
+
+# GitHub repository for CI/CD (format: owner/repo)
+# Uncomment to create OIDC role for GitHub Actions
+# github_repository = "awsugvalle/website"

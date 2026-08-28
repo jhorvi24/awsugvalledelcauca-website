@@ -36,3 +36,9 @@ output "custom_domain_url" {
   description = "Custom domain URL (if configured)"
   value       = var.domain_name != "" ? "https://${var.domain_name}" : "N/A - Using CloudFront default domain"
 }
+
+
+output "github_actions_role_arn" {
+  description = "ARN of the IAM role for GitHub Actions (configure as AWS_ROLE_ARN secret in GitHub)"
+  value       = var.github_repository != "" ? aws_iam_role.github_actions[0].arn : "N/A - No GitHub repository configured"
+}
