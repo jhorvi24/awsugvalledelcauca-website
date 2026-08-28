@@ -19,7 +19,6 @@ jobs:
   deploy:
     name: Deploy to S3 + CloudFront
     runs-on: ubuntu-latest
-    environment: production
 
     steps:
       - name: Checkout code
