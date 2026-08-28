@@ -221,7 +221,7 @@ function initParticles() {
                 speedX: (Math.random() - 0.5) * 0.4,
                 speedY: (Math.random() - 0.5) * 0.4,
                 opacity: Math.random() * 0.5 + 0.1,
-                color: Math.random() > 0.5 ? '#FF9900' : '#1B8C3D'
+                color: Math.random() > 0.5 ? '#FF9900' : '#7B4FBF'
             });
         }
     }

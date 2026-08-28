@@ -20,6 +20,8 @@
     --valle-green-dark: #145A2A;
     --valle-gold: #FCD116;
     --valle-tropical: #00BFA5;
+    --valle-purple: #7B4FBF;
+    --valle-purple-light: #9B6FDF;
 
     /* Colombian Flag */
     --colombia-yellow: #FCD116;
@@ -40,10 +42,10 @@
     --gray-900: #16191F;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, var(--aws-orange) 0%, var(--valle-green) 100%);
-    --gradient-hero: linear-gradient(135deg, var(--aws-dark) 0%, #1a3a4a 50%, var(--valle-green-dark) 100%);
-    --gradient-text: linear-gradient(135deg, var(--aws-orange) 0%, var(--valle-green-light) 100%);
-    --gradient-card: linear-gradient(145deg, rgba(255, 153, 0, 0.05) 0%, rgba(27, 140, 61, 0.05) 100%);
+    --gradient-primary: linear-gradient(135deg, var(--aws-orange) 0%, var(--valle-purple) 100%);
+    --gradient-hero: linear-gradient(135deg, #16191F 0%, #1a1a2e 50%, #1F1B3D 100%);
+    --gradient-text: linear-gradient(135deg, var(--aws-orange) 0%, var(--valle-purple-light) 100%);
+    --gradient-card: linear-gradient(145deg, rgba(255, 153, 0, 0.05) 0%, rgba(123, 79, 191, 0.05) 100%);
 
     /* Spacing */
     --section-padding: 100px 0;
@@ -184,7 +186,7 @@ img {
 }
 
 .logo-text .highlight {
-    color: var(--valle-green);
+    color: var(--valle-purple);
 }
 
 .nav-menu {
@@ -353,6 +355,23 @@ img {
     font-size: 0.85rem;
     font-weight: 500;
     margin-bottom: 24px;
+}
+
+.hero-logo {
+    margin-bottom: 24px;
+}
+
+.hero-logo-img {
+    width: 180px;
+    height: auto;
+    margin: 0 auto;
+    filter: drop-shadow(0 4px 20px rgba(123, 79, 191, 0.4));
+    animation: floatLogo 4s ease-in-out infinite;
+}
+
+@keyframes floatLogo {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
 }
 
 .hero-title {
@@ -695,8 +714,8 @@ img {
     border-radius: var(--radius-xl);
     font-size: 0.7rem;
     font-weight: 600;
-    background: rgba(27, 140, 61, 0.1);
-    color: var(--valle-green);
+    background: rgba(123, 79, 191, 0.1);
+    color: var(--valle-purple);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -870,7 +889,7 @@ img {
 .community-card.meetup::before { background: #ED1C40; }
 .community-card.youtube::before { background: #FF0000; }
 .community-card.linkedin::before { background: #0A66C2; }
-.community-card.twitter::before { background: #1DA1F2; }
+.community-card.instagram::before { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
 
 .community-card:hover {
     transform: translateY(-5px);
@@ -892,7 +911,7 @@ img {
 .community-card.meetup i { color: #ED1C40; }
 .community-card.youtube i { color: #FF0000; }
 .community-card.linkedin i { color: #0A66C2; }
-.community-card.twitter i { color: #1DA1F2; }
+.community-card.instagram i { color: #E1306C; }
 
 .community-card:hover i {
     transform: scale(1.2);
@@ -930,7 +949,7 @@ img {
    ============================================ */
 .valle-banner {
     padding: 80px 0;
-    background: var(--gradient-hero);
+    background: linear-gradient(135deg, #16191F 0%, #1a1a2e 50%, #1F1B3D 100%);
     position: relative;
     overflow: hidden;
     z-index: 1;
