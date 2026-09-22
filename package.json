@@ -1,0 +1,15 @@
+{
+  "name": "awsug-valle-website",
+  "version": "1.0.0",
+  "description": "Website de la comunidad AWS User Group Valle del Cauca",
+  "private": true,
+  "scripts": {
+    "serve": "npx --yes serve src -l 8000",
+    "validate:html": "npx --yes html-validate \"src/**/*.html\"",
+    "validate:links": "npx --yes linkinator src/index.html --recurse --skip \"https://cdnjs.cloudflare.com|https://fonts.*|https://www.youtube.com|https://www.meetup.com|https://youtube.com|https://www.linkedin.com|https://www.instagram.com|https://aws.amazon.com\"",
+    "test": "npm run validate:html"
+  },
+  "devDependencies": {
+    "html-validate": "^8.24.1"
+  }
+}

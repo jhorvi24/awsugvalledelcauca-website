@@ -17,3 +17,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Node / herramientas de validación
+node_modules/
+package-lock.json

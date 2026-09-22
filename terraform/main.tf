@@ -112,8 +112,8 @@ resource "aws_s3_bucket_policy" "website" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "AllowCloudFrontServicePrincipal"
-        Effect    = "Allow"
+        Sid    = "AllowCloudFrontServicePrincipal"
+        Effect = "Allow"
         Principal = {
           Service = "cloudfront.amazonaws.com"
         }
@@ -283,50 +283,20 @@ resource "aws_cloudfront_distribution" "website" {
 }
 
 # ============================================
-# S3 Upload - Website Files
+# Contenido del sitio (src/) -> gestionado por GitHub Actions
 # ============================================
-
-locals {
-  content_types = {
-    ".html" = "text/html"
-    ".css"  = "text/css"
-    ".js"   = "application/javascript"
-    ".json" = "application/json"
-    ".svg"  = "image/svg+xml"
-    ".png"  = "image/png"
-    ".jpg"  = "image/jpeg"
-    ".jpeg" = "image/jpeg"
-    ".gif"  = "image/gif"
-    ".ico"  = "image/x-icon"
-    ".webp" = "image/webp"
-    ".woff" = "font/woff"
-    ".woff2" = "font/woff2"
-    ".ttf"  = "font/ttf"
-  }
-
-  website_files = fileset("${path.module}/../src", "**/*")
-}
-
-resource "aws_s3_object" "website_files" {
-  for_each = local.website_files
-
-  bucket       = aws_s3_bucket.website.id
-  key          = each.value
-  source       = "${path.module}/../src/${each.value}"
-  etag         = filemd5("${path.module}/../src/${each.value}")
-  content_type = lookup(local.content_types, regex("\\.[^.]+$", each.value), "application/octet-stream")
-}
-
-# ============================================
-# CloudFront Invalidation (null_resource)
-# ============================================
-
-resource "terraform_data" "cloudfront_invalidation" {
-  triggers_replace = [timestamp()]
-
-  provisioner "local-exec" {
-    command = "aws cloudfront create-invalidation --distribution-id ${aws_cloudfront_distribution.website.id} --paths '/*'"
-  }
-
-  depends_on = [aws_s3_object.website_files]
-}
+#
+# La subida de los archivos de `src/` a S3 y la invalidacion de
+# CloudFront NO se hacen desde Terraform a proposito.
+#
+# Responsabilidades separadas:
+#   - Terraform      => infraestructura (S3, CloudFront, ACM, OIDC)
+#   - GitHub Actions => contenido (aws s3 sync + invalidacion)
+#
+# Esto evita que ambos mecanismos se pisen: el `--delete` del sync
+# de GitHub Actions borraria objetos que Terraform cree gestionar,
+# provocando diffs perpetuos en cada `terraform apply`.
+#
+# Para el primer despliegue del contenido puedes ejecutar el
+# workflow "Deploy Website" manualmente (workflow_dispatch) o hacer
+# un push a `main`. Ver README para el detalle.

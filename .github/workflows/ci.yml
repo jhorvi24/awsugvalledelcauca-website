@@ -1,0 +1,132 @@
+name: CI - Validaciones (Pre-Producción)
+
+# Se ejecuta en cada Pull Request hacia main y en pushes a ramas
+# que NO son main. Aquí es donde "probamos antes de producción":
+# nada de esto toca AWS con permisos de escritura salvo el
+# `terraform plan` (solo lectura) para previsualizar cambios de infra.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write        # Necesario para OIDC en el job de terraform plan
+  contents: read
+  pull-requests: write   # Para comentar el plan en el PR
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1) Validar el contenido del sitio (HTML + enlaces internos)
+  # ------------------------------------------------------------------
+  validate-website:
+    name: Validar sitio (HTML + enlaces)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validar HTML
+        run: npx --yes html-validate "src/**/*.html"
+
+      - name: Servir sitio y verificar enlaces internos
+        run: |
+          npx --yes serve src -l 8000 &
+          SERVER_PID=$!
+          sleep 3
+          npx --yes linkinator http://localhost:8000 \
+            --recurse \
+            --skip "cdnjs.cloudflare.com|fonts.googleapis.com|fonts.gstatic.com|youtube.com|meetup.com|linkedin.com|instagram.com|aws.amazon.com" \
+            || LINK_FAIL=1
+          kill $SERVER_PID || true
+          if [ "${LINK_FAIL:-0}" = "1" ]; then
+            echo "::warning::Se encontraron enlaces rotos. Revisa el log."
+          fi
+
+  # ------------------------------------------------------------------
+  # 2) Validar la infraestructura (formato, sintaxis y plan)
+  # ------------------------------------------------------------------
+  validate-terraform:
+    name: Validar Terraform (fmt + validate + plan)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.5'
+
+      - name: Terraform fmt (check)
+        id: fmt
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - name: Terraform init
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        id: validate
+        run: terraform validate -no-color
+
+      # El plan es opcional: solo corre si hay un rol OIDC configurado
+      # como secret. Requiere permisos de solo lectura para ser seguro.
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ env.AWS_ROLE_ARN != '' }}
+        uses: aws-actions/configure-aws-credentials@v4.2.1
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Terraform plan
+        id: plan
+        if: ${{ env.AWS_ROLE_ARN != '' }}
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        run: terraform plan -no-color -input=false
+        continue-on-error: true
+
+      - name: Comentar resultado en el PR
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fmt = '${{ steps.fmt.outcome }}';
+            const validate = '${{ steps.validate.outcome }}';
+            const plan = '${{ steps.plan.outcome }}' || 'skipped';
+            const body = [
+              '## Validación de Terraform',
+              '',
+              `- **Formato (fmt):** \`${fmt}\``,
+              `- **Sintaxis (validate):** \`${validate}\``,
+              `- **Plan:** \`${plan}\``,
+              '',
+              plan === 'skipped'
+                ? '_El `terraform plan` se omitió (no hay `AWS_PLAN_ROLE_ARN` configurado)._'
+                : '_Revisa el detalle del plan en los logs del job antes de aprobar._',
+            ].join('\n');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
+
+      - name: Fallar si fmt o validate fallan
+        if: ${{ steps.fmt.outcome == 'failure' || steps.validate.outcome == 'failure' }}
+        run: |
+          echo "::error::terraform fmt o validate fallaron. Corrige antes de fusionar."
+          exit 1

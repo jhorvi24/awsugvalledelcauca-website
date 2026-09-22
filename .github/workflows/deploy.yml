@@ -1,25 +1,58 @@
-name: Deploy Website
+name: Deploy Website (Producción)
+
+# Se dispara SOLO cuando se fusiona/pushea a main (típicamente al
+# aprobar un PR que ya pasó por el workflow de CI). También permite
+# ejecución manual desde la pestaña Actions (workflow_dispatch),
+# útil para el primer despliegue del contenido.
 
 on:
   push:
     branches: [main]
     paths:
       - 'src/**'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
   id-token: write
   contents: read
 
+# Evita que dos despliegues a producción corran a la vez.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
 env:
   AWS_REGION: us-east-1
   S3_BUCKET: aws-ug-valle-del-cauca-website
 
 jobs:
-  deploy:
-    name: Deploy to S3 + CloudFront
+  # ------------------------------------------------------------------
+  # Gate de calidad: valida antes de tocar producción
+  # ------------------------------------------------------------------
+  validate:
+    name: Validar antes de desplegar
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validar HTML
+        run: npx --yes html-validate "src/**/*.html"
+
+  # ------------------------------------------------------------------
+  # Deploy: sync a S3 + invalidación de CloudFront
+  # ------------------------------------------------------------------
+  deploy:
+    name: Deploy a S3 + CloudFront
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -30,32 +63,61 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sync files to S3
+      # 1) Sync general: HTML y todo lo demás con cache corto.
+      #    OJO: NO usamos --delete aquí para no borrar assets
+      #    mientras se re-suben; el borrado se hace en el paso final.
+      - name: Sync HTML y contenido (cache corto)
         run: |
-          aws s3 sync src/ s3://${{ env.S3_BUCKET }} \
+          aws s3 sync src/ "s3://${{ env.S3_BUCKET }}" \
+            --exclude ".git/*" \
+            --exclude "css/*" \
+            --exclude "js/*" \
+            --exclude "assets/*" \
+            --cache-control "public, max-age=300, must-revalidate"
+
+      # 2) Assets estáticos con cache largo (se suben DESPUÉS para que
+      #    su cache-control no sea sobrescrito por el sync general).
+      - name: Sync assets estáticos (cache largo)
+        run: |
+          aws s3 sync src/css/ "s3://${{ env.S3_BUCKET }}/css/" \
+            --cache-control "public, max-age=604800, immutable"
+          aws s3 sync src/js/ "s3://${{ env.S3_BUCKET }}/js/" \
+            --cache-control "public, max-age=604800, immutable"
+          aws s3 sync src/assets/ "s3://${{ env.S3_BUCKET }}/assets/" \
+            --cache-control "public, max-age=604800, immutable"
+
+      # 3) Borrado de archivos huérfanos (los que ya no existen en src/)
+      - name: Eliminar archivos obsoletos en S3
+        run: |
+          aws s3 sync src/ "s3://${{ env.S3_BUCKET }}" \
             --delete \
-            --cache-control "public, max-age=3600" \
-            --exclude ".git/*"
+            --exclude ".git/*" \
+            --size-only
 
-      - name: Set long cache for static assets
+      - name: Invalidar cache de CloudFront
+        id: invalidation
         run: |
-          aws s3 sync src/css/ s3://${{ env.S3_BUCKET }}/css/ \
-            --cache-control "public, max-age=604800"
-          aws s3 sync src/js/ s3://${{ env.S3_BUCKET }}/js/ \
-            --cache-control "public, max-age=604800"
-          aws s3 sync src/assets/ s3://${{ env.S3_BUCKET }}/assets/ \
-            --cache-control "public, max-age=604800"
+          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*" \
+            --query 'Invalidation.Id' \
+            --output text)
+          echo "id=$INVALIDATION_ID" >> "$GITHUB_OUTPUT"
+          echo "Invalidación creada: $INVALIDATION_ID"
 
-      - name: Invalidate CloudFront cache
+      - name: Esperar a que la invalidación termine
         run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
-            --paths "/*"
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --id "${{ steps.invalidation.outputs.id }}"
 
-      - name: Deploy summary
+      - name: Resumen del despliegue
         run: |
-          echo "### Deploy exitoso! :rocket:" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Bucket:** ${{ env.S3_BUCKET }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Region:** ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### Deploy exitoso :rocket:"
+            echo ""
+            echo "- **Bucket:** ${{ env.S3_BUCKET }}"
+            echo "- **Region:** ${{ env.AWS_REGION }}"
+            echo "- **Commit:** ${{ github.sha }}"
+            echo "- **Invalidación:** ${{ steps.invalidation.outputs.id }}"
+          } >> "$GITHUB_STEP_SUMMARY"

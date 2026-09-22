@@ -33,12 +33,19 @@ Website serverless para la comunidad AWS User Group Valle del Cauca, desplegado 
 │   │   └── main.js               # JavaScript (animaciones, interactividad)
 │   └── assets/
 │       └── images/
-│           └── aws-ug-valle-logo.svg  # Logo del UG
-├── terraform/                    # Infraestructura como codigo
-│   ├── main.tf                   # Recursos principales
+│           ├── logo.png          # Logo del UG
+│           └── banner-logo.png   # Logo para banner
+├── terraform/                    # Infraestructura como codigo (solo infra)
+│   ├── main.tf                   # S3 + CloudFront + ACM
+│   ├── github-oidc.tf            # Rol OIDC para GitHub Actions
 │   ├── variables.tf              # Variables de configuracion
 │   ├── outputs.tf                # Outputs del despliegue
 │   └── terraform.tfvars.example  # Ejemplo de variables
+├── .github/workflows/
+│   ├── ci.yml                    # Validaciones en Pull Requests
+│   └── deploy.yml                # Despliegue a produccion (push a main)
+├── .htmlvalidate.json            # Reglas de validacion HTML
+├── package.json                  # Scripts de pruebas locales
 └── README.md                     # Este archivo
 ```
 
@@ -100,17 +107,13 @@ Despues del despliegue:
 
 ## Actualizar el Sitio Web
 
-Para actualizar el contenido del website:
+El contenido del sitio se despliega **por GitHub Actions, no por Terraform**. Para actualizarlo:
 
-1. Modifica los archivos en `src/`
-2. Ejecuta:
+1. Modifica los archivos en `src/`.
+2. Abre un Pull Request y espera a que el CI pase (ver [Flujo de Trabajo](#flujo-de-trabajo-probar-antes-de-producción)).
+3. Fusiona a `main`. El workflow de deploy sube los cambios a S3 e invalida CloudFront automáticamente.
 
-```bash
-cd terraform
-terraform apply
-```
-
-Terraform detectara los cambios en los archivos, los subira a S3 y creara una invalidacion de cache en CloudFront.
+> Terraform **ya no** sube los archivos de `src/`. Solo gestiona la infraestructura. Esto evita conflictos entre el `terraform apply` y el `aws s3 sync` de GitHub Actions.
 
 ## Invalidar Cache Manualmente
 
@@ -125,13 +128,112 @@ aws cloudfront create-invalidation \
 Para ver el sitio localmente antes de desplegar:
 
 ```bash
-cd src
-python -m http.server 8000
-# o
-npx serve .
+npm run serve
+# Alternativas:
+#   cd src && python -m http.server 8000
+#   npx serve src
 ```
 
 Abre http://localhost:8000 en tu navegador.
+
+## Flujo de Trabajo: Probar Antes de Producción
+
+Este proyecto separa responsabilidades para un despliegue seguro:
+
+- **Terraform** gestiona **solo la infraestructura** (S3, CloudFront, ACM, rol OIDC).
+- **GitHub Actions** gestiona **solo el contenido** del sitio (`src/` -> S3 + invalidación de CloudFront).
+
+El principio es simple: **nada llega a producción sin pasar antes por validaciones**. El despliegue a producción ocurre únicamente al fusionar cambios a `main`.
+
+```
+  rama feature ──► Pull Request ──► CI valida ──► merge a main ──► Deploy a producción
+   (local)          (ci.yml)      (automático)                       (deploy.yml)
+```
+
+### Paso a paso recomendado
+
+**1. Crea una rama de trabajo**
+
+```bash
+git checkout -b feature/mi-cambio
+```
+
+**2. Haz tus cambios en `src/`** (HTML, CSS, JS, imágenes).
+
+**3. Prueba localmente (pre-producción, en tu máquina)**
+
+```bash
+# Ver el sitio en el navegador
+npm run serve            # http://localhost:8000
+
+# Validar el HTML (mismo chequeo que corre el CI)
+npm run validate:html
+
+# Validar enlaces internos rotos (opcional, requiere el sitio servido)
+npm run validate:links
+```
+
+Si vas a tocar infraestructura, valida también el Terraform:
+
+```bash
+cd terraform
+terraform fmt -recursive     # formatea
+terraform validate           # revisa sintaxis
+terraform plan               # previsualiza cambios (no aplica nada)
+```
+
+**4. Sube tu rama y abre un Pull Request hacia `main`**
+
+```bash
+git add .
+git commit -m "feat: descripcion del cambio"
+git push -u origin feature/mi-cambio
+```
+
+Al abrir el PR se ejecuta **automáticamente** el workflow `ci.yml`, que:
+- Valida el HTML del sitio.
+- Verifica enlaces internos.
+- Corre `terraform fmt`, `validate` y (si está configurado) `plan`, y comenta el resultado en el PR.
+
+**5. Revisa que el CI pase en verde** antes de fusionar. Aquí es donde "pruebas antes de que vaya a producción": el PR es tu entorno de verificación.
+
+**6. Fusiona el PR a `main`.** Esto dispara el workflow `deploy.yml`, que valida de nuevo y despliega a producción (S3 + invalidación de CloudFront).
+
+### Workflows de CI/CD
+
+| Workflow | Archivo | Se dispara en | Qué hace |
+|----------|---------|---------------|----------|
+| **CI - Validaciones** | `.github/workflows/ci.yml` | Pull Requests a `main` y pushes a otras ramas | Valida HTML, enlaces, formato y sintaxis de Terraform. Comenta el `plan` en el PR. **No despliega.** |
+| **Deploy Producción** | `.github/workflows/deploy.yml` | Push/merge a `main` (cambios en `src/`) o manual | Valida y despliega a S3 + invalida CloudFront. |
+
+### Configurar el despliegue automático (una sola vez)
+
+**1. Crea el rol OIDC con Terraform.** En tu `terraform.tfvars` define tu repositorio:
+
+```hcl
+github_repository = "tu-org/tu-repo"   # formato owner/repo
+```
+
+Aplica y obtén el ARN del rol:
+
+```bash
+cd terraform
+terraform apply
+terraform output github_actions_role_arn
+terraform output cloudfront_distribution_id
+```
+
+**2. Configura los secrets en GitHub** (`Settings ▸ Secrets and variables ▸ Actions`):
+
+| Secret | Valor | Requerido |
+|--------|-------|-----------|
+| `AWS_ROLE_ARN` | Output `github_actions_role_arn` | Sí (deploy) |
+| `CLOUDFRONT_DISTRIBUTION_ID` | Output `cloudfront_distribution_id` | Sí (deploy) |
+| `AWS_PLAN_ROLE_ARN` | ARN de un rol de solo lectura para `terraform plan` en PRs | Opcional |
+
+**3. (Recomendado) Protege el entorno `production`** en `Settings ▸ Environments ▸ production`, agregando revisores obligatorios. Así cada deploy a producción requiere aprobación manual, aunque el merge a `main` sea automático.
+
+**4. Primer despliegue del contenido.** Como Terraform ya no sube los archivos, ejecuta el workflow `Deploy Website (Producción)` manualmente desde la pestaña **Actions ▸ Run workflow**, o simplemente haz push a `main`.
 
 ## Destruir Infraestructura
 
