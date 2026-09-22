@@ -1278,105 +1278,167 @@ img {
    Cloud Quest Section
    ============================================ */
 .cloud-quest {
-    background: var(--gradient-card);
     position: relative;
+    background: var(--gradient-hero);
+    overflow: hidden;
 }
 
-.cloud-quest-grid {
+/* Halo de color difuso de fondo */
+.cq-glow {
+    position: absolute;
+    top: -20%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 900px;
+    height: 900px;
+    max-width: 120%;
+    background: radial-gradient(circle, rgba(255, 153, 0, 0.18) 0%, rgba(123, 79, 191, 0.12) 40%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.cloud-quest .container {
+    position: relative;
+    z-index: 1;
+}
+
+/* Panel unificado con dos columnas */
+.cq-panel {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 40px;
-    align-items: start;
-    max-width: 1000px;
+    grid-template-columns: 1.05fr 0.95fr;
+    max-width: 1040px;
     margin: 0 auto;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-xl);
 }
 
-/* Info card */
-.cq-info-card {
-    background: var(--white);
-    border-radius: var(--radius-lg);
-    padding: 32px;
-    box-shadow: var(--shadow-lg);
-    border: 1px solid var(--gray-200);
-}
-
-.cq-details {
+/* Lado izquierdo (hero) */
+.cq-hero {
+    padding: 48px 44px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    margin-bottom: 28px;
+    justify-content: center;
 }
 
-.cq-details li {
+.cq-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--aws-orange);
+    background: rgba(255, 153, 0, 0.12);
+    border: 1px solid rgba(255, 153, 0, 0.25);
+    padding: 6px 14px;
+    border-radius: var(--radius-xl);
+    margin-bottom: 22px;
+}
+
+.cq-title {
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--white);
+    margin-bottom: 16px;
+}
+
+.cq-lead {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1.02rem;
+    line-height: 1.6;
+    margin-bottom: 32px;
+    max-width: 42ch;
+}
+
+/* Datos del evento */
+.cq-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 32px;
+}
+
+.cq-facts li {
     display: flex;
     align-items: center;
     gap: 16px;
 }
 
-.cq-details li i {
-    font-size: 1.25rem;
+.cq-facts li i {
+    font-size: 1.05rem;
     color: var(--aws-orange);
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 153, 0, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: var(--radius-md);
     flex-shrink: 0;
 }
 
-.cq-detail-label {
+.cq-fact-label {
     display: block;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--gray-500);
+    letter-spacing: 0.6px;
+    color: rgba(255, 255, 255, 0.45);
     font-weight: 600;
 }
 
-.cq-detail-value {
+.cq-fact-value {
     display: block;
-    font-size: 1.05rem;
-    color: var(--gray-800);
+    font-size: 1rem;
+    color: var(--white);
     font-weight: 500;
 }
 
-.cq-highlights {
+/* Tags */
+.cq-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    padding-top: 24px;
-    border-top: 1px solid var(--gray-200);
 }
 
-.cq-badge {
+.cq-tag {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 500;
-    color: var(--valle-purple);
-    background: rgba(123, 79, 191, 0.1);
-    padding: 8px 14px;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 7px 14px;
     border-radius: var(--radius-xl);
 }
 
-.cq-badge i {
-    font-size: 0.9rem;
+.cq-tag i {
+    font-size: 0.85rem;
+    color: var(--valle-purple-light);
 }
 
-/* Form */
+/* Lado derecho (formulario) */
 .cq-form-wrapper {
     background: var(--white);
-    border-radius: var(--radius-lg);
-    padding: 32px;
-    box-shadow: var(--shadow-lg);
-    border: 1px solid var(--gray-200);
+    padding: 44px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .cq-form-title {
     font-size: 1.5rem;
+    font-weight: 700;
     color: var(--gray-800);
     margin-bottom: 6px;
 }
@@ -1384,13 +1446,19 @@ img {
 .cq-form-subtitle {
     color: var(--gray-500);
     font-size: 0.95rem;
-    margin-bottom: 24px;
+    margin-bottom: 26px;
 }
 
 .cq-form {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+}
+
+.cq-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
 }
 
 .cq-field {
@@ -1400,7 +1468,7 @@ img {
 }
 
 .cq-field label {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 500;
     color: var(--gray-700);
 }
@@ -1408,15 +1476,21 @@ img {
 .cq-field input {
     font-family: var(--font-primary);
     font-size: 1rem;
-    padding: 12px 16px;
+    padding: 13px 16px;
     border: 1px solid var(--gray-300);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--gray-800);
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    background: var(--gray-50);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.cq-field input::placeholder {
+    color: var(--gray-400);
 }
 
 .cq-field input:focus {
     outline: none;
+    background: var(--white);
     border-color: var(--aws-orange);
     box-shadow: 0 0 0 3px rgba(255, 153, 0, 0.15);
 }
@@ -1436,9 +1510,11 @@ img {
 }
 
 .cq-submit {
-    margin-top: 6px;
+    margin-top: 10px;
     justify-content: center;
     width: 100%;
+    padding-top: 15px;
+    padding-bottom: 15px;
 }
 
 .cq-submit:disabled {
@@ -1464,8 +1540,20 @@ img {
 }
 
 @media (max-width: 768px) {
-    .cloud-quest-grid {
+    .cq-panel {
         grid-template-columns: 1fr;
-        gap: 24px;
+    }
+
+    .cq-hero {
+        padding: 40px 28px 32px;
+    }
+
+    .cq-form-wrapper {
+        padding: 32px 28px;
+    }
+
+    .cq-field-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
     }
 }

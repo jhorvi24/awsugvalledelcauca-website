@@ -194,62 +194,53 @@
 
     <!-- Cloud Quest Section -->
     <section id="cloud-quest" class="section cloud-quest">
+        <div class="cq-glow"></div>
         <div class="container">
-            <div class="section-header">
-                <span class="section-tag">Evento Especial</span>
-                <h2 class="section-title">AWS <span class="gradient-text">Cloud Quest</span></h2>
-                <p class="section-description">
-                    Un reto gamificado para aprender AWS construyendo soluciones reales en la nube.
-                    Cupos ilimitados y totalmente gratis para la comunidad.
-                </p>
-            </div>
+            <div class="cq-panel">
+                <!-- Lado izquierdo: branding + info del evento -->
+                <div class="cq-hero">
+                    <span class="cq-eyebrow"><i class="fas fa-bolt"></i> Evento Especial</span>
+                    <h2 class="cq-title">AWS <span class="gradient-text">Cloud Quest</span></h2>
+                    <p class="cq-lead">
+                        Un reto gamificado para aprender AWS construyendo soluciones reales en la nube.
+                        Gratis y con cupos ilimitados para la comunidad.
+                    </p>
 
-            <div class="cloud-quest-grid">
-                <!-- Info del evento -->
-                <div class="cq-info">
-                    <div class="cq-info-card">
-                        <ul class="cq-details">
-                            <li>
-                                <i class="fas fa-calendar-alt"></i>
-                                <div>
-                                    <span class="cq-detail-label">Fecha</span>
-                                    <span class="cq-detail-value">Octubre 2026 (por confirmar)</span>
-                                </div>
-                            </li>
-                            <li>
-                                <i class="fas fa-clock"></i>
-                                <div>
-                                    <span class="cq-detail-label">Hora</span>
-                                    <span class="cq-detail-value">Por confirmar</span>
-                                </div>
-                            </li>
-                            <li>
-                                <i class="fas fa-map-marker-alt"></i>
-                                <div>
-                                    <span class="cq-detail-label">Lugar</span>
-                                    <span class="cq-detail-value">Por confirmar, Cali</span>
-                                </div>
-                            </li>
-                            <li>
-                                <i class="fas fa-ticket-alt"></i>
-                                <div>
-                                    <span class="cq-detail-label">Costo</span>
-                                    <span class="cq-detail-value">Gratis · Cupos ilimitados</span>
-                                </div>
-                            </li>
-                        </ul>
-                        <div class="cq-highlights">
-                            <span class="cq-badge"><i class="fas fa-gamepad"></i> Gamificado</span>
-                            <span class="cq-badge"><i class="fas fa-laptop-code"></i> Hands-on</span>
-                            <span class="cq-badge"><i class="fas fa-certificate"></i> Insignias AWS</span>
-                        </div>
+                    <ul class="cq-facts">
+                        <li>
+                            <i class="fas fa-calendar-alt"></i>
+                            <div>
+                                <span class="cq-fact-label">Fecha</span>
+                                <span class="cq-fact-value">Octubre 2026 · por confirmar</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div>
+                                <span class="cq-fact-label">Lugar</span>
+                                <span class="cq-fact-value">Cali · por confirmar</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fas fa-ticket-alt"></i>
+                            <div>
+                                <span class="cq-fact-label">Acceso</span>
+                                <span class="cq-fact-value">Gratis · Cupos ilimitados</span>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="cq-tags">
+                        <span class="cq-tag"><i class="fas fa-gamepad"></i> Gamificado</span>
+                        <span class="cq-tag"><i class="fas fa-laptop-code"></i> Hands-on</span>
+                        <span class="cq-tag"><i class="fas fa-certificate"></i> Insignias AWS</span>
                     </div>
                 </div>
 
-                <!-- Formulario de registro -->
+                <!-- Lado derecho: formulario -->
                 <div class="cq-form-wrapper">
-                    <h3 class="cq-form-title">Regístrate</h3>
-                    <p class="cq-form-subtitle">Completa tus datos y te enviaremos los detalles del evento.</p>
+                    <h3 class="cq-form-title">Reserva tu cupo</h3>
+                    <p class="cq-form-subtitle">Te enviaremos los detalles del evento por correo.</p>
 
                     <form id="cloud-quest-form" class="cq-form" novalidate>
                         <div class="cq-field">
@@ -262,15 +253,17 @@
                             <input type="email" id="cq-email" name="email" autocomplete="email"
                                    required maxlength="254" placeholder="tucorreo@ejemplo.com">
                         </div>
-                        <div class="cq-field">
-                            <label for="cq-ciudad">Ciudad</label>
-                            <input type="text" id="cq-ciudad" name="ciudad" autocomplete="address-level2"
-                                   required minlength="2" maxlength="80" placeholder="Cali">
-                        </div>
-                        <div class="cq-field">
-                            <label for="cq-profesion">Profesión</label>
-                            <input type="text" id="cq-profesion" name="profesion"
-                                   required minlength="2" maxlength="120" placeholder="Ej: Desarrollador, Estudiante">
+                        <div class="cq-field-row">
+                            <div class="cq-field">
+                                <label for="cq-ciudad">Ciudad</label>
+                                <input type="text" id="cq-ciudad" name="ciudad" autocomplete="address-level2"
+                                       required minlength="2" maxlength="80" placeholder="Cali">
+                            </div>
+                            <div class="cq-field">
+                                <label for="cq-profesion">Profesión</label>
+                                <input type="text" id="cq-profesion" name="profesion"
+                                       required minlength="2" maxlength="120" placeholder="Ej: Estudiante">
+                            </div>
                         </div>
 
                         <!-- Honeypot anti-spam: oculto para humanos, visible para bots -->
