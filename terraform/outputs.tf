@@ -42,3 +42,18 @@ output "github_actions_role_arn" {
   description = "ARN of the IAM role for GitHub Actions (configure as AWS_ROLE_ARN secret in GitHub)"
   value       = var.github_repository != "" ? aws_iam_role.github_actions[0].arn : "N/A - No GitHub repository configured"
 }
+
+output "cloud_quest_api_endpoint" {
+  description = "URL base del API de registro de Cloud Quest (usar + /register en el frontend)"
+  value       = aws_apigatewayv2_api.cloud_quest.api_endpoint
+}
+
+output "cloud_quest_register_url" {
+  description = "URL completa del endpoint POST de registro de Cloud Quest"
+  value       = "${aws_apigatewayv2_api.cloud_quest.api_endpoint}/register"
+}
+
+output "cloud_quest_dynamodb_table" {
+  description = "Nombre de la tabla DynamoDB con los registros de Cloud Quest"
+  value       = aws_dynamodb_table.registrations.name
+}

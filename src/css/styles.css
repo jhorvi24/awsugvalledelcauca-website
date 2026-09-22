@@ -1273,3 +1273,199 @@ img {
         grid-template-columns: 1fr;
     }
 }
+
+/* ============================================
+   Cloud Quest Section
+   ============================================ */
+.cloud-quest {
+    background: var(--gradient-card);
+    position: relative;
+}
+
+.cloud-quest-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 40px;
+    align-items: start;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* Info card */
+.cq-info-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--gray-200);
+}
+
+.cq-details {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.cq-details li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.cq-details li i {
+    font-size: 1.25rem;
+    color: var(--aws-orange);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 153, 0, 0.1);
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+.cq-detail-label {
+    display: block;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-500);
+    font-weight: 600;
+}
+
+.cq-detail-value {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--gray-800);
+    font-weight: 500;
+}
+
+.cq-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 24px;
+    border-top: 1px solid var(--gray-200);
+}
+
+.cq-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--valle-purple);
+    background: rgba(123, 79, 191, 0.1);
+    padding: 8px 14px;
+    border-radius: var(--radius-xl);
+}
+
+.cq-badge i {
+    font-size: 0.9rem;
+}
+
+/* Form */
+.cq-form-wrapper {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--gray-200);
+}
+
+.cq-form-title {
+    font-size: 1.5rem;
+    color: var(--gray-800);
+    margin-bottom: 6px;
+}
+
+.cq-form-subtitle {
+    color: var(--gray-500);
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+}
+
+.cq-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.cq-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cq-field label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--gray-700);
+}
+
+.cq-field input {
+    font-family: var(--font-primary);
+    font-size: 1rem;
+    padding: 12px 16px;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-sm);
+    color: var(--gray-800);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.cq-field input:focus {
+    outline: none;
+    border-color: var(--aws-orange);
+    box-shadow: 0 0 0 3px rgba(255, 153, 0, 0.15);
+}
+
+.cq-field input.cq-invalid {
+    border-color: var(--colombia-red);
+    box-shadow: 0 0 0 3px rgba(206, 17, 38, 0.12);
+}
+
+/* Honeypot - oculto para humanos */
+.cq-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.cq-submit {
+    margin-top: 6px;
+    justify-content: center;
+    width: 100%;
+}
+
+.cq-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cq-form-message {
+    font-size: 0.95rem;
+    text-align: center;
+    margin: 0;
+    min-height: 1.2em;
+}
+
+.cq-form-message.cq-success {
+    color: var(--valle-green);
+    font-weight: 500;
+}
+
+.cq-form-message.cq-error {
+    color: var(--colombia-red);
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .cloud-quest-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}

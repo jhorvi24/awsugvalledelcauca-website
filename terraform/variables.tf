@@ -59,3 +59,9 @@ variable "github_repository" {
   type        = string
   default     = ""
 }
+
+variable "cloud_quest_allowed_origin" {
+  description = "Origin permitido para CORS del formulario de Cloud Quest (dominio del sitio)"
+  type        = string
+  default     = "https://da042ub4wnf7j.cloudfront.net"
+}
