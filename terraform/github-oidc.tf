@@ -7,8 +7,8 @@
 resource "aws_iam_openid_connect_provider" "github" {
   count = var.github_repository != "" ? 1 : 0
 
-  url             = "https://token.actions.githubusercontent.com"
-  client_id_list  = ["sts.amazonaws.com"]
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
   thumbprint_list = [
     "6938fd4d98bab03faadb97b34396831e3780aea1",
     "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
@@ -36,13 +36,22 @@ resource "aws_iam_role" "github_actions" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "token.actions.githubusercontent.com:aud"        = "sts.amazonaws.com"
-            # Validamos sobre el claim `repository`, que es estable y
-            # legible. No usamos `sub` porque GitHub ahora emite
-            # "immutable subject claims" que intercalan IDs numericos
-            # (ej: repo:owner@86803333/repo@1348048481:...), lo que
-            # rompe cualquier match por nombre en el `sub`.
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            # Refuerzo sobre el claim `repository`, que es estable y
+            # legible (owner/repo), independiente de los IDs.
             "token.actions.githubusercontent.com:repository" = var.github_repository
+          }
+          # AWS EXIGE que el provider OIDC de GitHub tenga una condicion
+          # acotada sobre `sub` (o `job_workflow_ref`); no acepta una
+          # trust policy que solo valide `repository`.
+          #
+          # GitHub ahora emite "immutable subject claims", donde el `sub`
+          # intercala IDs numericos inmutables:
+          #   repo:owner@<owner_id>/repo@<repo_id>:environment:production
+          # Por eso NO podemos matchear por nombre exacto; usamos comodines
+          # que absorben los IDs y cubren cualquier ref/environment.
+          StringLike = {
+            "token.actions.githubusercontent.com:sub" = "repo:*/${split("/", var.github_repository)[1]}@*:*"
           }
         }
       }
