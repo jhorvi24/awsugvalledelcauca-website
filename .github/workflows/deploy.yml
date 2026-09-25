@@ -72,6 +72,23 @@ jobs:
       - name: Actualizar eventos desde Meetup
         run: node scripts/fetch-events.mjs || echo "Feed no disponible; se usa el events.json existente."
 
+      # Cache busting: versiona las referencias a CSS/JS locales en el HTML
+      # con el SHA corto del commit (ej. css/styles.css?v=57de693). Como el
+      # HTML tiene cache corto (300s) pero los assets son immutable por 7
+      # dias, cambiar la URL fuerza a los navegadores a bajar la version
+      # nueva de inmediato, sin depender de hard-refresh del usuario.
+      #
+      # Solo modifica el archivo en el runner (no en el repo); el sync sube
+      # desde el filesystem del runner.
+      - name: Cache busting de assets (versionar CSS/JS en el HTML)
+        run: |
+          VERSION="${GITHUB_SHA::7}"
+          echo "Versionando assets con ?v=$VERSION"
+          sed -i -E "s#(href=\"css/[^\"?]+\.css)\"#\1?v=$VERSION\"#g" src/index.html
+          sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$VERSION\"#g" src/index.html
+          echo "Referencias versionadas:"
+          grep -nE "(href=\"css/|src=\"js/)" src/index.html
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4.2.1
         with:
