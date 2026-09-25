@@ -10,7 +10,12 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'scripts/**'
       - '.github/workflows/deploy.yml'
+  # Refresca los eventos de Meetup periodicamente (cada 6 horas)
+  # aunque no haya cambios en el repositorio.
+  schedule:
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -56,6 +61,16 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Regenera src/data/events.json desde el feed iCal publico de Meetup.
+      # Si el feed falla, conservamos el events.json versionado en el repo.
+      - name: Actualizar eventos desde Meetup
+        run: node scripts/fetch-events.mjs || echo "Feed no disponible; se usa el events.json existente."
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4.2.1
