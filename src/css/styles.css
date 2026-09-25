@@ -753,6 +753,38 @@ img {
     text-align: center;
 }
 
+/* Aviso de eventos: carga, sin eventos, o error (degradacion elegante) */
+.events-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 48px 28px;
+    background: var(--white);
+    border: 1px dashed var(--gray-200);
+    border-radius: var(--radius-md);
+}
+
+.events-notice i {
+    font-size: 2.2rem;
+    color: var(--aws-orange);
+}
+
+.events-notice h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--gray-800);
+}
+
+.events-notice p {
+    font-size: 0.9rem;
+    color: var(--gray-500);
+    max-width: 420px;
+    line-height: 1.6;
+    margin-bottom: 4px;
+}
+
 /* ============================================
    Videos Section
    ============================================ */
