@@ -31,7 +31,25 @@ async function initEvents() {
     container.setAttribute('aria-busy', 'true');
 
     try {
-        const res = await fetch('data/events.json', { cache: 'no-cache' });
+        // Timeout defensivo: fetch() no aborta por si solo, asi que una
+        // conexion atascada (o una revalidacion que nunca responde) dejaria
+        // la seccion "cargando" para siempre. Con AbortController forzamos
+        // que caiga al catch y muestre el CTA a Meetup pasados unos segundos.
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        // Cache-busting por peticion: una query unica evita reutilizar una
+        // respuesta cacheada (o una revalidacion condicional colgada) tanto
+        // en el navegador como en CloudFront.
+        let res;
+        try {
+            res = await fetch(`data/events.json?t=${Date.now()}`, {
+                cache: 'no-store',
+                signal: controller.signal,
+            });
+        } finally {
+            clearTimeout(timeoutId);
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const data = await res.json();
