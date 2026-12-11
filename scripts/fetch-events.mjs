@@ -37,7 +37,7 @@ const MESES_LARGO_ES = [
     'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
 ];
 const DIAS_ES = [
-    'domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'
+    'domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'
 ];
 
 /**
