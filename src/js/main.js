@@ -41,8 +41,8 @@ async function initEvents() {
             // Feed valido pero sin eventos programados: mensaje honesto + CTA.
             container.innerHTML = renderEventsNotice(
                 'fa-calendar-check',
-                'Nos vemos en nuestro proximo evento en 2027',
-                'Estamos preparando los proximos encuentros. Siguenos en Meetup para enterarte apenas se publiquen.',
+                'Nos vemos en nuestro próximo evento en 2027',
+                'Estamos preparando los próximos encuentros. Síguenos en Meetup para enterarte apenas se publiquen.',
                 'Ver en Meetup'
             );
             return;
@@ -79,7 +79,7 @@ function renderEventsNotice(icon, title, message, ctaText) {
 function renderEventCard(ev, index) {
     const featured = index === 0 ? ' featured' : '';
     const btnClass = index === 0 ? 'btn-primary' : 'btn-outline';
-    const btnText = index === 0 ? 'Inscribete en Meetup' : 'Ver en Meetup';
+    const btnText = index === 0 ? 'Inscríbete en Meetup' : 'Ver en Meetup';
     const lugarIcon = ev.modalidad === 'Virtual' ? 'fa-video' : 'fa-map-marker-alt';
 
     return `
