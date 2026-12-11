@@ -1,0 +1,32 @@
+repos:
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents]  #Permite validar varios documentos en un archivo como lo manifiestos de kubernetes
+      - id: check-added-large-files
+        args: [--maxkb=500] #rechaza archivos de mas de 500 KB
+      - id: detect-private-key #Detecta claves privdas
+      - id: trailing-whitespace #elimina espacios al final de las lineas. Corrige automáticamente
+      - id: end-of-file-fixer #Garantiza una linea en blanco al final del archivo. Corrige automáticamente
+      - id: sort-simple-yaml
+
+  - repo: https://github.com/gitleaks/gitleaks #secrets scanning: claves de aws, tokens, etc
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform #ejecuta terraform fmt para dejar el código .tf con el formato estándar
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt
+
+  - repo: local
+    hooks:
+      - id: trivy-iac
+        name: trivy-iac
+        entry: trivy config --exit-code 1 --severity HIGH,CRITICAL --skip-dirs **/.terraform --ignorefile .trivyignore.yaml --skip-version-check --quiet terraform
+        language: system
+        pass_filenames: false
+        files: ^(terraform/.*\.tf)$
