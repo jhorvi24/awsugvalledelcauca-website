@@ -41,8 +41,8 @@ async function initEvents() {
             // Feed valido pero sin eventos programados: mensaje honesto + CTA.
             container.innerHTML = renderEventsNotice(
                 'fa-calendar-check',
-                'No hay eventos programados por ahora',
-                'Estamos preparando el proximo encuentro. Siguenos en Meetup para enterarte apenas se publique.',
+                'Nos vemos en nuestro proximo evento en 2027',
+                'Estamos preparando los proximos encuentros. Siguenos en Meetup para enterarte apenas se publiquen.',
                 'Ver en Meetup'
             );
             return;
