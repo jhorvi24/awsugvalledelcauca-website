@@ -51,7 +51,7 @@ resource "aws_iam_role" "github_actions" {
           # Por eso NO podemos matchear por nombre exacto; usamos comodines
           # que absorben los IDs y cubren cualquier ref/environment.
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:*/${split("/", var.github_repository)[1]}@*:*"
+            "token.actions.githubusercontent.com:sub" = "repo:${split("/", var.github_repository)[0]}@*/${split("/", var.github_repository)[1]}@*:environment:production"
           }
         }
       }

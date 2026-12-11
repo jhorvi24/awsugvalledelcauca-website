@@ -1,0 +1,15 @@
+misconfigurations:
+  - id: AWS-0011
+    path:
+      - "terraform/main.tf"
+    statement: >-
+      Sitio estático público sin datos sensibles. No se justifica el costo
+      mensual de AWS WAF. Riesgo aceptado, revisar si cambia el alcance.
+
+  - id: AWS-0132
+    path:
+      - "terraform/main.tf"
+    statement: >-
+      El bucket usa cifrado SSE-S3 por defecto y solo sirve contenido público
+      a través de CloudFront con OAC. No se justifica una CMK de KMS.
+      Riesgo aceptado, revisar si cambia el alcance..
