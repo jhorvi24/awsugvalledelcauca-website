@@ -1,0 +1,158 @@
+# Deploy
+
+## Cómo funciona
+
+```
+push a main / cron 6 h / manual
+        │
+        ▼
+  job build ──────────────────────────────────────────────┐
+  pnpm install --frozen-lockfile                          │
+  node scripts/fetch-events.mjs  (si falla: JSON versionado)
+  pnpm build  (astro build + pagefind)  → dist/           │
+  html-validate dist/**/*.html  (gate: si falla, no hay deploy)
+  artefacto "dist"                                        │
+        │                                                 │
+        ▼                                                 │
+  job deploy (environment: production, OIDC)  ◀───────────┘
+  1. _astro/*        → public, max-age=31536000, immutable   (--size-only)
+  2. assets/fonts/*  → public, max-age=31536000, immutable
+  3. assets/*        → public, max-age=604800
+  4. pagefind/*      → public, max-age=0, s-maxage=300, must-revalidate
+  5. HTML/XML/txt/json y resto → igual que pagefind
+  6. sync --delete   (solo borra huérfanos, al final)
+  7. invalidación /* y espera a que termine
+```
+
+- **Terraform** gestiona solo la infraestructura. **GitHub Actions** gestiona solo el contenido.
+- Lo que se valida es exactamente lo que se sube: `deploy` descarga el artefacto de `build`.
+- Orden seguro: primero se suben los assets y después el HTML que los referencia. El `--delete` va al final. Una página vieja en caché nunca apunta a un asset borrado.
+- Ya no hay cache busting con `sed`: Astro pone hash en los nombres de `/_astro/*`.
+
+### Infraestructura (Terraform, `terraform/`)
+
+| Recurso | Para qué |
+|---|---|
+| `aws_cloudfront_function.url_rewrite` (`functions/url-rewrite.js`) | `/charlas/` y `/charlas` → `/charlas/index.html`. Si hay `domain_name`, `www.` → apex con 301 |
+| `aws_cloudfront_response_headers_policy.security` | HSTS (1 año, includeSubDomains), nosniff, Referrer-Policy, X-Frame-Options DENY, Permissions-Policy y CSP **Report-Only** |
+| `Managed-CachingOptimized` | Respeta el Cache-Control que sube el workflow; Gzip + Brotli |
+| Behaviors `/_astro/*` y `/assets/*` | Sin función (no la necesitan) |
+| `custom_error_response` 403/404 | Sirven `/404.html` con código 404. S3 con OAC responde 403 si el objeto no existe |
+| `aws_s3_bucket_lifecycle_configuration` | Expira versiones no actuales a los 30 días (conserva siempre las 5 más recientes) |
+| Rol OIDC (`github-oidc.tf`) | Sin cambios: `s3:Put/Get/Delete/ListBucket` + `cloudfront:CreateInvalidation/GetInvalidation`, limitado al environment `production` |
+
+## Secrets y variables de GitHub
+
+`Settings ▸ Secrets and variables ▸ Actions`
+
+| Nombre | Tipo | Requerido | Valor |
+|---|---|---|---|
+| `AWS_ROLE_ARN` | secret | Sí | `terraform output -raw github_actions_role_arn` |
+| `CLOUDFRONT_DISTRIBUTION_ID` | secret | Sí | `terraform output -raw cloudfront_distribution_id` |
+| `GITHUB_DISCUSSIONS_TOKEN` | secret **de repositorio** (no de environment: el job `build` no usa environment) | No | Token fine-grained de solo lectura de Discussions (`docs/COMMUNITY_SETUP.md`) |
+| `AWS_PLAN_ROLE_ARN` | secret | No | Rol de solo lectura para `terraform plan` en PRs |
+| `PUBLIC_GISCUS_REPO` | variable | No | `jhorvi24/awsugvalledelcauca-website` |
+| `PUBLIC_GISCUS_REPO_ID` | variable | No | Desde giscus.app |
+| `PUBLIC_GISCUS_CATEGORY` | variable | No | `Charlas` |
+| `PUBLIC_GISCUS_CATEGORY_ID` | variable | No | Desde giscus.app |
+
+Sin las opcionales el sitio funciona igual: oculta los comentarios y las discusiones recientes.
+
+## Primer despliegue de la v2 (orden obligatorio)
+
+> **IMPORTANTE:** aplica Terraform **antes** de fusionar (o justo al fusionar). El sitio nuevo tiene rutas como `/charlas/`. Sin la CloudFront Function, S3 no encuentra `charlas/` y CloudFront responde 403/404. Solo funcionaría la home.
+
+Los cambios de Terraform son compatibles con el sitio viejo: es una sola `index.html`, y `/data/events.json` tiene extensión, así que la función no lo toca. Por eso se puede aplicar antes del merge.
+
+1. **Revisa el PR.** CODEOWNERS exige revisión de jhorvi24 para `/.github/` y `/terraform/`.
+2. **Aplica la infra desde la rama del PR**, en la máquina que tiene el state local:
+   ```bash
+   git checkout feat/v2-community-hub
+   cd terraform
+   terraform init
+   terraform plan    # revisa el resumen esperado, abajo
+   terraform apply
+   ```
+   Plan esperado: **3 to add, 1 to change, 0 to destroy**.
+   - add: `aws_cloudfront_function.url_rewrite`, `aws_cloudfront_response_headers_policy.security`, `aws_s3_bucket_lifecycle_configuration.website`
+   - change (in-place): `aws_cloudfront_distribution.website` (behaviors, cache policy, errores 404, HTTP/3, función)
+
+   Si el plan muestra `destroy` o `must be replaced` en el bucket o en la distribución, **detente** y revisa.
+3. **Espera a que la distribución quede `Deployed`** (5–10 min):
+   `aws cloudfront wait distribution-deployed --id "$(terraform output -raw cloudfront_distribution_id)"`
+4. **Configura las variables y secrets opcionales** de la tabla anterior.
+5. **Fusiona el PR.** El push a `main` dispara el deploy (también puedes lanzarlo a mano: `Actions ▸ Deploy Website ▸ Run workflow`). El `--delete` final borra los archivos de la v1 (`css/`, `js/`, `data/`).
+6. **Prueba de humo:**
+   ```bash
+   SITE=https://ugvalledelcauca.com
+   curl -sI $SITE/charlas/           | head -1   # 200
+   curl -sI $SITE/charlas            | head -1   # 200
+   curl -sI $SITE/no-existe/         | head -1   # 404 (página 404 de Astro)
+   curl -sI https://www.ugvalledelcauca.com/ | grep -i '^location'   # 301 al apex
+   curl -sI $SITE/ | grep -iE 'strict-transport|content-security|permissions-policy'
+   ```
+
+## CSP: de Report-Only a enforce
+
+Hoy la cabecera es `Content-Security-Policy-Report-Only`: el navegador **reporta** en la consola lo que bloquearía, pero no bloquea nada. Cada origen permitido está justificado en `terraform/main.tf` (`local.csp_directives`).
+
+1. Navega por home, `/charlas/<una charla>` (con giscus y video), `/comunidad/`, la búsqueda (⌘K) y `/reto/`. Hazlo con DevTools abierto y en dark y light.
+2. Si aparecen mensajes `[Report Only] Refused to …`, añade el origen que falta a `local.csp_directives` (con un comentario de por qué) y vuelve a aplicar.
+3. Con la consola limpia al menos una semana, pasa a enforce en `aws_cloudfront_response_headers_policy.security`:
+   - Borra el `items` con `Content-Security-Policy-Report-Only` de `custom_headers_config`.
+   - Añade dentro de `security_headers_config`:
+     ```hcl
+     content_security_policy {
+       content_security_policy = join("; ", local.csp_directives)
+       override                = true
+     }
+     ```
+   - `terraform apply` y repite el paso 1.
+4. Mejora posterior: quitar `'unsafe-inline'` de `script-src` con hashes. Astro puede generarlos (revisa la opción de CSP de la versión instalada). Requiere probar cada island.
+
+HSTS lleva `includeSubDomains`. Antes de usar un subdominio de `ugvalledelcauca.com` sin HTTPS, ten en cuenta que los navegadores lo forzarán a HTTPS durante un año.
+
+## Validación de HTML
+
+`html-validate` corre sobre `dist/**/*.html` con `.htmlvalidate.json`. Las reglas de estilo que chocan con HTML válido generado por Astro y Tailwind están apagadas: `class-pattern` (clases como `md:flex` o `w-[12px]`), `id-pattern`, `attribute-boolean-style`, `attribute-empty-style` (`<astro-island ssr="">`) y `doctype-style`. Las de accesibilidad discutibles quedan como warning: `heading-level`, `unique-landmark`, `no-implicit-button-type`. Fallan los errores reales: atributos requeridos, `alt` (`wcag/h37`), IDs duplicados, HTML mal formado y labels.
+
+## Rollback
+
+**Opción 1 (preferida): revertir en git.** `git revert -m 1 <sha del merge>` → PR → merge. El deploy reconstruye y publica la versión anterior. También puedes lanzar `Deploy Website` con `workflow_dispatch` sobre un tag o rama anterior.
+
+**Opción 2 (emergencia): versiones de S3.** El bucket está versionado y conserva 30 días de versiones anteriores. Para restaurar el sitio a un instante `T`, usa credenciales de administrador (el rol de CI no tiene `s3:GetObjectVersion`):
+
+```bash
+BUCKET=aws-ug-valle-del-cauca-website
+DIST=$(cd terraform && terraform output -raw cloudfront_distribution_id)
+T="2026-12-12T15:00:00+00:00"   # instante al que quieres volver (UTC)
+
+aws s3api list-object-versions --bucket "$BUCKET" --output json \
+| jq -r --arg t "$T" '[.Versions[] | select(.LastModified <= $t)]
+    | group_by(.Key)[] | max_by(.LastModified) | [.Key, .VersionId] | @tsv' \
+| while IFS=$'\t' read -r key vid; do
+    aws s3api copy-object --bucket "$BUCKET" --key "$key" \
+      --copy-source "$BUCKET/$key?versionId=$vid" --metadata-directive COPY > /dev/null
+  done
+
+aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*"
+```
+
+`--metadata-directive COPY` conserva el `Cache-Control` original. Los archivos creados después de `T` siguen en el bucket hasta el próximo deploy, pero no hacen daño. Para un solo archivo basta el `copy-object` con su `versionId`.
+
+**Rollback de infra:** `git revert` del cambio en `terraform/` + `terraform apply`. Si quitas la CloudFront Function, el sitio multipágina vuelve a dar 403 en las subrutas. Revierte el contenido primero.
+
+## Costos (tráfico de un UG local)
+
+| Concepto | Estimado mensual |
+|---|---|
+| S3: almacenamiento (< 1 GB con versiones de 30 días) y PUTs (re-subida de HTML cada 6 h) | < USD 0.30 |
+| CloudFront: transferencia y requests (free tier: 1 TB y 10 M requests) | USD 0 |
+| CloudFront Functions (free tier: 2 M invocaciones; luego USD 0.10 por millón) | USD 0 |
+| Response headers policy, cache policy gestionada | USD 0 |
+| Invalidaciones (`/*` = 1 ruta; unas 125 al mes, gratis hasta 1 000) | USD 0 |
+| ACM | USD 0 |
+| GitHub Actions, Discussions, giscus, Pagefind, GoatCounter | USD 0 |
+| **Total** | **< USD 1** (más Route 53, USD 0.50, si la zona está en AWS) |
+
+Recomendado: AWS Budgets con alerta en USD 10 a los organizadores.

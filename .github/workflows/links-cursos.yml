@@ -1,0 +1,118 @@
+name: Enlaces de cursos (semanal)
+
+# Revisa una vez por semana los enlaces externos de src/data/courses.yaml.
+# Si hay rotos, abre (o actualiza) un issue con la etiqueta
+# `enlaces-rotos`. Si todo vuelve a estar bien, cierra ese issue.
+# No bloquea despliegues: los sitios de cursos cambian sin avisar.
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'   # lunes 08:00 hora de Colombia (UTC-5)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: links-cursos
+  cancel-in-progress: true
+
+env:
+  COURSES_FILE: src/data/courses.yaml
+  ISSUE_LABEL: enlaces-rotos
+  ISSUE_TITLE: 'Enlaces rotos en src/data/courses.yaml'
+
+jobs:
+  lychee:
+    name: Revisar enlaces de cursos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verificar que exista el archivo de cursos
+        id: file
+        run: |
+          if [ -f "$COURSES_FILE" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No existe $COURSES_FILE; nada que revisar."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 403/429: muchas plataformas (Udemy, Coursera, LinkedIn) bloquean
+      # bots o limitan peticiones; no significa que el curso no exista.
+      - name: Revisar enlaces con lychee
+        id: lychee
+        if: steps.file.outputs.exists == 'true'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --max-concurrency 4
+            --max-retries 3
+            --timeout 30
+            --accept 200..=299,403,429
+            --exclude-loopback
+            ${{ env.COURSES_FILE }}
+          output: lychee/out.md
+          format: markdown
+          fail: false
+          failIfEmpty: false
+          jobSummary: true
+
+      - name: Abrir, actualizar o cerrar el issue
+        if: steps.file.outputs.exists == 'true'
+        uses: actions/github-script@v9
+        env:
+          LYCHEE_EXIT: ${{ steps.lychee.outputs.exit_code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const label = process.env.ISSUE_LABEL;
+            const title = process.env.ISSUE_TITLE;
+            const broken = process.env.LYCHEE_EXIT !== '0';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const { data: open } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', labels: label, per_page: 1,
+            });
+            const existing = open[0];
+
+            if (!broken) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  ...context.repo, issue_number: existing.number,
+                  body: `Todos los enlaces de cursos responden de nuevo. Cerrado automáticamente ([run](${runUrl})).`,
+                });
+                await github.rest.issues.update({
+                  ...context.repo, issue_number: existing.number, state: 'closed',
+                });
+              }
+              core.info('Sin enlaces rotos.');
+              return;
+            }
+
+            const report = fs.existsSync('lychee/out.md')
+              ? fs.readFileSync('lychee/out.md', 'utf8')
+              : '_No se generó el reporte de lychee._';
+            const body = [
+              `La revisión semanal encontró enlaces rotos en \`${process.env.COURSES_FILE}\`.`,
+              '',
+              'Corrige la URL, reemplaza el curso o elimínalo. Detalle:',
+              '',
+              report,
+              '',
+              `_Generado por el workflow "Enlaces de cursos" ([run](${runUrl}))._`,
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+              core.info(`Issue #${existing.number} actualizado.`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                ...context.repo, title, body, labels: [label],
+              });
+              core.info(`Issue #${created.number} creado.`);
+            }

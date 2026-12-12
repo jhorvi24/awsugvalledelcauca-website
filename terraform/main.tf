@@ -1,6 +1,6 @@
 # ============================================
 # AWS UG Valle del Cauca - Serverless Website
-# Infrastructure: S3 + CloudFront + ACM
+# Infrastructure: S3 + CloudFront (Function + headers) + ACM
 # ============================================
 
 terraform {
@@ -84,6 +84,43 @@ resource "aws_s3_bucket_versioning" "website" {
   }
 }
 
+# El deploy (push + cron cada 6 h) re-sube el HTML en cada ejecucion y cada
+# subida crea una version nueva. Sin esta regla el bucket crece sin limite.
+# Se conservan 30 dias de versiones anteriores (y al menos las 5 mas
+# recientes) para poder hacer rollback (ver docs/DEPLOY.md).
+resource "aws_s3_bucket_lifecycle_configuration" "website" {
+  bucket = aws_s3_bucket.website.id
+
+  rule {
+    id     = "expirar-versiones-antiguas"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days           = 30
+      newer_noncurrent_versions = 5
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  rule {
+    id     = "limpiar-delete-markers"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.website]
+}
+
 resource "aws_s3_bucket_public_access_block" "website" {
   bucket = aws_s3_bucket.website.id
 
@@ -158,12 +195,140 @@ resource "aws_acm_certificate" "website" {
 }
 
 # ============================================
+# CloudFront - Politicas gestionadas y locales
+# ============================================
+
+# Politica de cache gestionada por AWS "CachingOptimized":
+#   - Respeta el Cache-Control que sube el workflow de deploy
+#     (min 1 s, default 1 dia, max 1 ano).
+#   - Sin query strings ni cookies en la cache key.
+#   - Habilita compresion Gzip y Brotli (con forwarded_values solo habia Gzip).
+data "aws_cloudfront_cache_policy" "caching_optimized" {
+  name = "Managed-CachingOptimized"
+}
+
+locals {
+  s3_origin_id = "S3-${var.bucket_name}"
+
+  # Content-Security-Policy (modo Report-Only). Cada origen esta justificado:
+  csp_directives = [
+    "default-src 'self'",
+    # script-src:
+    #   'unsafe-inline'      -> Astro inyecta scripts inline pequenos (hidratacion
+    #                           de islands y el script anti-flash del tema).
+    #   'wasm-unsafe-eval'   -> Pagefind (busqueda) compila su indice en WebAssembly.
+    #   https://gc.zgo.at    -> script de analitica GoatCounter (count.js).
+    #   https://giscus.app   -> client.js de giscus (comentarios de charlas).
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://gc.zgo.at https://giscus.app",
+    # style-src: 'unsafe-inline' para estilos inline de Astro/Tailwind y el
+    # <style> que giscus inyecta para dimensionar su iframe.
+    "style-src 'self' 'unsafe-inline'",
+    # img-src:
+    #   data:                               -> SVG/placeholder inline.
+    #   https://i.ytimg.com                 -> miniaturas del embed lite de YouTube.
+    #   https://avatars.githubusercontent.com -> avatares en la lista de discusiones.
+    #   https://ugvalledelcauca.goatcounter.com -> pixel de respaldo de GoatCounter.
+    "img-src 'self' data: https://i.ytimg.com https://avatars.githubusercontent.com https://ugvalledelcauca.goatcounter.com",
+    # Fuentes self-hosted: solo el propio origen.
+    "font-src 'self'",
+    # connect-src: GoatCounter envia la visita con sendBeacon/fetch a su endpoint /count.
+    "connect-src 'self' https://ugvalledelcauca.goatcounter.com",
+    # frame-src: iframe de giscus y reproductor de YouTube sin cookies.
+    "frame-src https://giscus.app https://www.youtube-nocookie.com",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self' blob:",
+  ]
+
+  # Permissions-Policy: desactiva APIs sensibles que el sitio no usa y
+  # limita las que necesita el reproductor de YouTube a ese origen.
+  permissions_policy = join(", ", [
+    "camera=()",
+    "microphone=()",
+    "geolocation=()",
+    "payment=()",
+    "usb=()",
+    "browsing-topics=()",
+    "autoplay=(self \"https://www.youtube-nocookie.com\")",
+    "encrypted-media=(self \"https://www.youtube-nocookie.com\")",
+    "fullscreen=(self \"https://www.youtube-nocookie.com\")",
+    "picture-in-picture=(self \"https://www.youtube-nocookie.com\")",
+  ])
+}
+
+# ============================================
+# CloudFront Function - URLs limpias + www -> apex
+# ============================================
+
+resource "aws_cloudfront_function" "url_rewrite" {
+  name    = "${var.project_name}-url-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Reescribe /x/ y /x a /x/index.html; redirige www al apex"
+  publish = true
+  code = templatefile("${path.module}/functions/url-rewrite.js", {
+    apex_domain = var.domain_name
+  })
+}
+
+# ============================================
+# CloudFront Response Headers Policy - Seguridad
+# ============================================
+
+resource "aws_cloudfront_response_headers_policy" "security" {
+  name    = "${var.project_name}-security-headers"
+  comment = "HSTS, nosniff, referrer, frame, permissions y CSP (Report-Only)"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = true
+      preload                    = false
+      override                   = true
+    }
+
+    content_type_options {
+      override = true
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+  }
+
+  custom_headers_config {
+    items {
+      header   = "Permissions-Policy"
+      value    = local.permissions_policy
+      override = true
+    }
+
+    # Report-Only: el navegador reporta violaciones en la consola pero NO
+    # bloquea nada. Para pasarla a enforce, ver docs/DEPLOY.md.
+    items {
+      header   = "Content-Security-Policy-Report-Only"
+      value    = join("; ", local.csp_directives)
+      override = true
+    }
+  }
+}
+
+# ============================================
 # CloudFront Distribution
 # ============================================
 
 resource "aws_cloudfront_distribution" "website" {
   enabled             = true
   is_ipv6_enabled     = true
+  http_version        = "http2and3"
   default_root_object = "index.html"
   comment             = "AWS UG Valle del Cauca Website"
   price_class         = var.cloudfront_price_class
@@ -171,101 +336,69 @@ resource "aws_cloudfront_distribution" "website" {
 
   origin {
     domain_name              = aws_s3_bucket.website.bucket_regional_domain_name
-    origin_id                = "S3-${var.bucket_name}"
+    origin_id                = local.s3_origin_id
     origin_access_control_id = aws_cloudfront_origin_access_control.website.id
   }
 
+  # Paginas HTML y resto del sitio. El TTL real lo marca el Cache-Control
+  # que sube el workflow (HTML: max-age=0 para el navegador, s-maxage corto
+  # para CloudFront; cada deploy invalida /*).
   default_cache_behavior {
-    allowed_methods  = ["GET", "HEAD", "OPTIONS"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "S3-${var.bucket_name}"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = local.s3_origin_id
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
 
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.url_rewrite.arn
     }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 3600
-    max_ttl                = 86400
-    compress               = true
   }
 
-  # Cache behavior for static assets (longer TTL)
+  # Assets con hash de Astro (JS/CSS/imagenes optimizadas): immutable, 1 ano.
+  # Sin function_association: nunca necesitan reescritura de URL.
   ordered_cache_behavior {
-    path_pattern     = "/css/*"
-    allowed_methods  = ["GET", "HEAD"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "S3-${var.bucket_name}"
-
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400
-    max_ttl                = 604800
-    compress               = true
+    path_pattern               = "/_astro/*"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = local.s3_origin_id
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
   }
 
+  # Imagenes y fuentes estaticas de public/assets (TTL segun Cache-Control).
   ordered_cache_behavior {
-    path_pattern     = "/js/*"
-    allowed_methods  = ["GET", "HEAD"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "S3-${var.bucket_name}"
-
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400
-    max_ttl                = 604800
-    compress               = true
+    path_pattern               = "/assets/*"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = local.s3_origin_id
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
   }
 
-  ordered_cache_behavior {
-    path_pattern     = "/assets/*"
-    allowed_methods  = ["GET", "HEAD"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "S3-${var.bucket_name}"
-
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400
-    max_ttl                = 604800
-    compress               = true
-  }
-
-  # Custom error response for SPA routing
+  # Sitio multipagina: una ruta inexistente muestra la pagina 404 de Astro
+  # con codigo 404 real. S3 con OAC responde 403 (no 404) cuando el objeto
+  # no existe, porque CloudFront no tiene s3:ListBucket; por eso se mapean
+  # ambos codigos.
   custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
+    error_code            = 403
+    response_code         = 404
+    response_page_path    = "/404.html"
+    error_caching_min_ttl = 60
   }
 
   custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
+    error_code            = 404
+    response_code         = 404
+    response_page_path    = "/404.html"
+    error_caching_min_ttl = 60
   }
 
   restrictions {
@@ -287,10 +420,10 @@ resource "aws_cloudfront_distribution" "website" {
 }
 
 # ============================================
-# Contenido del sitio (src/) -> gestionado por GitHub Actions
+# Contenido del sitio (dist/ de Astro) -> gestionado por GitHub Actions
 # ============================================
 #
-# La subida de los archivos de `src/` a S3 y la invalidacion de
+# La subida de los archivos de `dist/` a S3 y la invalidacion de
 # CloudFront NO se hacen desde Terraform a proposito.
 #
 # Responsabilidades separadas:

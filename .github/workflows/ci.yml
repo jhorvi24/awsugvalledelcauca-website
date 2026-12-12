@@ -1,9 +1,9 @@
 name: CI - Validaciones (Pre-Producción)
 
 # Se ejecuta en cada Pull Request hacia main y en pushes a ramas
-# que NO son main. Aquí es donde "probamos antes de producción":
-# nada de esto toca AWS con permisos de escritura salvo el
-# `terraform plan` (solo lectura) para previsualizar cambios de infra.
+# que NO son main. No despliega nada: aquí es donde "probamos antes de
+# producción". Solo toca AWS el `terraform plan` (solo lectura), si
+# existe el secret AWS_PLAN_ROLE_ARN.
 
 on:
   pull_request:
@@ -19,36 +19,79 @@ permissions:
 
 jobs:
   # ------------------------------------------------------------------
-  # 1) Validar el contenido del sitio (HTML + enlaces internos)
+  # 1) Sitio Astro: tipos, build, HTML, enlaces y Lighthouse
   # ------------------------------------------------------------------
   validate-website:
-    name: Validar sitio (HTML + enlaces)
+    name: Validar sitio (check + build + HTML + enlaces)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      # La versión de pnpm sale del campo `packageManager` de package.json.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: pnpm
 
-      - name: Validar HTML
-        run: npx --yes html-validate "src/**/*.html"
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
 
-      - name: Servir sitio y verificar enlaces internos
+      - name: Astro check (tipos y esquemas de contenido)
+        run: pnpm check
+
+      # Usa el src/data/events.json versionado (build determinista).
+      # El token de Discussions no se pasa en CI: el sitio construye sin él.
+      - name: Build (astro build + pagefind)
+        run: pnpm build
+        env:
+          PUBLIC_GISCUS_REPO: ${{ vars.PUBLIC_GISCUS_REPO }}
+          PUBLIC_GISCUS_REPO_ID: ${{ vars.PUBLIC_GISCUS_REPO_ID }}
+          PUBLIC_GISCUS_CATEGORY: ${{ vars.PUBLIC_GISCUS_CATEGORY }}
+          PUBLIC_GISCUS_CATEGORY_ID: ${{ vars.PUBLIC_GISCUS_CATEGORY_ID }}
+
+      - name: Validar HTML generado
+        run: npx --yes html-validate@11 "dist/**/*.html"
+
+      # `astro preview` sirve dist/ igual que producción (index de
+      # directorios y 404.html). Queda en segundo plano para los pasos
+      # siguientes del job.
+      - name: Servir dist/ (astro preview)
         run: |
-          npx --yes serve src -l 8000 &
-          SERVER_PID=$!
-          sleep 3
-          npx --yes linkinator http://localhost:8000 \
+          nohup pnpm preview --host 127.0.0.1 --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4321/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "::error::astro preview no respondió en 30 s"
+          cat preview.log
+          exit 1
+
+      # Enlaces rotos: solo warning, no bloquea el PR.
+      - name: Verificar enlaces internos (linkinator)
+        run: |
+          npx --yes linkinator@8 http://127.0.0.1:4321/ \
             --recurse \
-            --skip "cdnjs.cloudflare.com|fonts.googleapis.com|fonts.gstatic.com|youtube.com|meetup.com|linkedin.com|instagram.com|aws.amazon.com" \
-            || LINK_FAIL=1
-          kill $SERVER_PID || true
-          if [ "${LINK_FAIL:-0}" = "1" ]; then
-            echo "::warning::Se encontraron enlaces rotos. Revisa el log."
-          fi
+            --skip "^(?!http://127\.0\.0\.1:4321)" \
+            || echo "::warning::Se encontraron enlaces internos rotos. Revisa el log de este paso."
+
+      # Lighthouse informativo (no bloquea). Reportes en los artefactos del run.
+      - name: Lighthouse CI (informativo)
+        uses: treosh/lighthouse-ci-action@v13
+        continue-on-error: true
+        with:
+          urls: |
+            http://127.0.0.1:4321/
+            http://127.0.0.1:4321/charlas/
+            http://127.0.0.1:4321/roadmap/
+          uploadArtifacts: true
+          temporaryPublicStorage: false
 
   # ------------------------------------------------------------------
   # 2) Validar la infraestructura (formato, sintaxis y plan)
