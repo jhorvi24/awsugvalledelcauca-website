@@ -1,0 +1,1606 @@
+[
+  {
+    "id": "q001",
+    "question": "¿Qué durabilidad de objetos está diseñada para ofrecer Amazon S3 Standard en un año?",
+    "options": [
+      "99,999999999 % (11 nueves)",
+      "99,999 % (5 nueves)",
+      "99,9 % (3 nueves)",
+      "99,99 % (4 nueves)"
+    ],
+    "answer": 0,
+    "explanation": "S3 está diseñado para 11 nueves de durabilidad al almacenar datos de forma redundante en varias zonas de disponibilidad. 99,99 % es su diseño de disponibilidad, no de durabilidad.",
+    "service": "S3",
+    "level": 100,
+    "tags": [
+      "almacenamiento"
+    ]
+  },
+  {
+    "id": "q002",
+    "question": "Tienes registros de cumplimiento que casi nunca se consultan y puedes esperar hasta 12 horas para recuperarlos. ¿Qué clase de almacenamiento de S3 es la más económica?",
+    "options": [
+      "S3 Intelligent-Tiering",
+      "S3 One Zone-IA",
+      "S3 Standard-IA",
+      "S3 Glacier Deep Archive"
+    ],
+    "answer": 3,
+    "explanation": "Glacier Deep Archive es la clase de menor costo de S3, pensada para datos que se acceden rara vez y toleran recuperaciones de horas (estándar en hasta 12 horas).",
+    "service": "S3",
+    "level": 200,
+    "tags": [
+      "almacenamiento",
+      "costos"
+    ]
+  },
+  {
+    "id": "q003",
+    "question": "¿Qué modelo de consistencia ofrece Amazon S3 para las operaciones GET, PUT y LIST desde diciembre de 2020?",
+    "options": [
+      "Consistencia eventual para objetos nuevos",
+      "Consistencia fuerte de lectura después de escritura",
+      "Consistencia eventual solo para sobrescrituras",
+      "Consistencia fuerte solo en buckets versionados"
+    ],
+    "answer": 1,
+    "explanation": "Desde diciembre de 2020, S3 entrega consistencia fuerte de lectura después de escritura para todas las solicitudes, sin costo adicional ni cambios en las aplicaciones.",
+    "service": "S3",
+    "level": 300,
+    "tags": [
+      "almacenamiento"
+    ]
+  },
+  {
+    "id": "q004",
+    "question": "¿Qué configuración de S3, activada por defecto en los buckets nuevos, impide que se otorgue acceso público a los datos?",
+    "options": [
+      "S3 Object Lock",
+      "S3 Versioning",
+      "S3 Transfer Acceleration",
+      "S3 Block Public Access"
+    ],
+    "answer": 3,
+    "explanation": "Desde abril de 2023, los buckets nuevos se crean con Block Public Access activado y las ACL desactivadas, para evitar exposiciones accidentales.",
+    "service": "S3",
+    "level": 100,
+    "tags": [
+      "almacenamiento",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q005",
+    "question": "Una entidad regulada necesita guardar objetos en modo WORM (se escribe una vez, se lee muchas) para que nadie pueda borrarlos durante 7 años. ¿Qué función usas?",
+    "options": [
+      "S3 Replication entre regiones",
+      "Requester Pays en el bucket",
+      "Reglas de ciclo de vida de S3 hacia Glacier",
+      "S3 Object Lock en modo de cumplimiento"
+    ],
+    "answer": 3,
+    "explanation": "Object Lock aplica retención WORM; en modo de cumplimiento ni siquiera el usuario raíz puede borrar o sobrescribir la versión protegida antes de que venza.",
+    "service": "S3",
+    "level": 200,
+    "tags": [
+      "almacenamiento",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q006",
+    "question": "Una carga de trabajo estable corre 24/7 y seguirá así durante 3 años; no puede sufrir interrupciones. ¿Qué opción reduce más el costo frente a On-Demand?",
+    "options": [
+      "Instancias Spot con capacidad flexible",
+      "Un Compute Savings Plan a 3 años",
+      "Instancias On-Demand",
+      "Hosts dedicados On-Demand"
+    ],
+    "answer": 1,
+    "explanation": "Los Savings Plans dan grandes descuentos a cambio de un compromiso de uso de 1 o 3 años. Spot es más barato, pero AWS puede interrumpir esas instancias.",
+    "service": "EC2",
+    "level": 200,
+    "tags": [
+      "computo",
+      "costos"
+    ]
+  },
+  {
+    "id": "q007",
+    "question": "¿Qué opción de compra de EC2 es ideal para trabajos por lotes tolerantes a interrupciones, con descuentos de hasta 90 %?",
+    "options": [
+      "Hosts dedicados",
+      "Instancias On-Demand",
+      "Instancias Spot",
+      "Instancias reservadas estándar"
+    ],
+    "answer": 2,
+    "explanation": "Las instancias Spot usan capacidad sobrante de EC2 con descuentos de hasta 90 %, pero AWS puede recuperarlas con un aviso de dos minutos.",
+    "service": "EC2",
+    "level": 100,
+    "tags": [
+      "computo",
+      "costos"
+    ]
+  },
+  {
+    "id": "q008",
+    "question": "¿Qué son los procesadores AWS Graviton?",
+    "options": [
+      "GPU para entrenar modelos de IA",
+      "Chips x86 de Intel hechos a medida",
+      "Módulos HSM para guardar llaves",
+      "Procesadores Arm diseñados por AWS"
+    ],
+    "answer": 3,
+    "explanation": "Graviton es la familia de procesadores basados en Arm de AWS, conocida por su buena relación precio-rendimiento. Para IA, AWS tiene Trainium e Inferentia.",
+    "service": "EC2",
+    "level": 100,
+    "tags": [
+      "computo",
+      "curiosidades"
+    ]
+  },
+  {
+    "id": "q009",
+    "question": "¿Qué pasa con los datos de un volumen instance store cuando detienes (stop) la instancia EC2?",
+    "options": [
+      "Se pierden",
+      "Se migran a un volumen EBS",
+      "Se guardan en un snapshot automático",
+      "Se conservan durante 7 días"
+    ],
+    "answer": 0,
+    "explanation": "El instance store es almacenamiento efímero ligado al host físico: sus datos se pierden al detener, hibernar o terminar la instancia.",
+    "service": "EC2",
+    "level": 200,
+    "tags": [
+      "computo",
+      "almacenamiento"
+    ]
+  },
+  {
+    "id": "q010",
+    "question": "¿Dentro de qué ámbito existe un volumen de Amazon EBS?",
+    "options": [
+      "Toda la región, replicado en todas sus AZ",
+      "Varias regiones a la vez",
+      "Una ubicación de borde",
+      "Una sola zona de disponibilidad"
+    ],
+    "answer": 3,
+    "explanation": "Un volumen EBS se replica dentro de su zona de disponibilidad y solo se adjunta a instancias de esa AZ. Para moverlo se usan snapshots.",
+    "service": "EBS",
+    "level": 100,
+    "tags": [
+      "almacenamiento",
+      "computo"
+    ]
+  },
+  {
+    "id": "q011",
+    "question": "Varias instancias Linux en distintas zonas de disponibilidad deben montar el mismo sistema de archivos NFS. ¿Qué servicio usas?",
+    "options": [
+      "Amazon EBS gp3",
+      "Instance store",
+      "Amazon S3 Glacier",
+      "Amazon EFS"
+    ],
+    "answer": 3,
+    "explanation": "Amazon EFS es un sistema de archivos NFS administrado y elástico que pueden montar miles de instancias al mismo tiempo, en varias AZ.",
+    "service": "EFS",
+    "level": 200,
+    "tags": [
+      "almacenamiento"
+    ]
+  },
+  {
+    "id": "q012",
+    "question": "¿Cuál es el tiempo de espera (timeout) máximo que puedes configurar para una invocación de AWS Lambda?",
+    "options": [
+      "15 minutos",
+      "60 minutos",
+      "5 minutos",
+      "24 horas"
+    ],
+    "answer": 0,
+    "explanation": "Cada invocación de Lambda puede durar como máximo 900 segundos. Para procesos más largos se orquestan pasos con Step Functions.",
+    "service": "Lambda",
+    "level": 100,
+    "tags": [
+      "serverless",
+      "computo"
+    ]
+  },
+  {
+    "id": "q013",
+    "question": "Una API en Lambda sufre arranques en frío (cold starts) que afectan la latencia en horas pico. ¿Qué función mantiene entornos inicializados y listos?",
+    "options": [
+      "Provisioned Concurrency",
+      "Reserved Concurrency",
+      "Lambda Layers",
+      "Aumentar el timeout"
+    ],
+    "answer": 0,
+    "explanation": "Provisioned Concurrency preinicializa un número de entornos de ejecución. Reserved Concurrency solo reserva y limita la concurrencia, no evita el arranque en frío.",
+    "service": "Lambda",
+    "level": 300,
+    "tags": [
+      "serverless",
+      "rendimiento"
+    ]
+  },
+  {
+    "id": "q014",
+    "question": "En AWS Lambda, ¿cómo le das más CPU a una función?",
+    "options": [
+      "Eligiendo un tipo de instancia mayor",
+      "Aumentando la memoria configurada",
+      "Activando CPU boost en la consola",
+      "Aumentando el timeout de la función"
+    ],
+    "answer": 1,
+    "explanation": "Lambda asigna CPU de forma proporcional a la memoria configurada: más memoria implica más potencia de cómputo.",
+    "service": "Lambda",
+    "level": 200,
+    "tags": [
+      "serverless",
+      "rendimiento"
+    ]
+  },
+  {
+    "id": "q015",
+    "question": "¿Qué tipo de base de datos es Amazon DynamoDB?",
+    "options": [
+      "Data warehouse columnar",
+      "Base de datos de grafos",
+      "NoSQL clave-valor y documentos, administrada",
+      "Relacional compatible con MySQL y PostgreSQL"
+    ],
+    "answer": 2,
+    "explanation": "DynamoDB es una base NoSQL serverless de clave-valor y documentos, con latencias de milisegundos de un dígito a cualquier escala.",
+    "service": "DynamoDB",
+    "level": 100,
+    "tags": [
+      "bases-de-datos"
+    ]
+  },
+  {
+    "id": "q016",
+    "question": "Lanzas una app con tráfico impredecible y no quieres planear capacidad. ¿Qué modo de DynamoDB conviene?",
+    "options": [
+      "Capacidad aprovisionada fija",
+      "DynamoDB Accelerator (DAX)",
+      "Modo de capacidad bajo demanda",
+      "Global Tables en dos regiones"
+    ],
+    "answer": 2,
+    "explanation": "El modo bajo demanda escala automáticamente y cobra por solicitud, sin necesidad de definir unidades de lectura o escritura por adelantado.",
+    "service": "DynamoDB",
+    "level": 200,
+    "tags": [
+      "bases-de-datos",
+      "costos"
+    ]
+  },
+  {
+    "id": "q017",
+    "question": "¿Qué función captura los cambios de cada ítem de una tabla para procesarlos casi en tiempo real con Lambda?",
+    "options": [
+      "Un índice secundario local",
+      "DynamoDB Streams",
+      "Time to Live (TTL)",
+      "Point-in-time recovery"
+    ],
+    "answer": 1,
+    "explanation": "DynamoDB Streams registra en orden las modificaciones de los ítems; Lambda puede leer el stream y reaccionar a cada cambio.",
+    "service": "DynamoDB",
+    "level": 200,
+    "tags": [
+      "bases-de-datos",
+      "eventos"
+    ]
+  },
+  {
+    "id": "q018",
+    "question": "Necesitas consultar de forma eficiente una tabla de DynamoDB por un atributo que no es parte de la clave primaria. ¿Qué haces?",
+    "options": [
+      "Hacer siempre un Scan con una expresión de filtro",
+      "Activar Time to Live",
+      "Crear una réplica de lectura",
+      "Crear un índice secundario global (GSI)"
+    ],
+    "answer": 3,
+    "explanation": "Un GSI define otra clave de partición (y de ordenación) para consultar con Query. Un Scan lee toda la tabla y es lento y costoso.",
+    "service": "DynamoDB",
+    "level": 300,
+    "tags": [
+      "bases-de-datos",
+      "modelado"
+    ]
+  },
+  {
+    "id": "q019",
+    "question": "¿Qué principio recomienda AWS al asignar permisos en IAM?",
+    "options": [
+      "Mínimo privilegio",
+      "Máximo privilegio",
+      "Confianza implícita",
+      "Acceso por defecto"
+    ],
+    "answer": 0,
+    "explanation": "Mínimo privilegio significa otorgar solo los permisos necesarios para cada tarea, lo que reduce el impacto de errores o credenciales comprometidas.",
+    "service": "IAM",
+    "level": 100,
+    "tags": [
+      "seguridad",
+      "iam"
+    ]
+  },
+  {
+    "id": "q020",
+    "question": "¿Cuál es una buena práctica para el usuario raíz de una cuenta de AWS?",
+    "options": [
+      "Usarlo en los despliegues automáticos",
+      "Activar MFA y no usarlo en el día a día",
+      "Compartirlo con el equipo de operaciones",
+      "Crearle llaves de acceso para la CLI"
+    ],
+    "answer": 1,
+    "explanation": "El usuario raíz tiene acceso total y no se puede restringir con IAM; protégelo con MFA y resérvalo para las pocas tareas que lo requieren.",
+    "service": "IAM",
+    "level": 100,
+    "tags": [
+      "seguridad",
+      "iam"
+    ]
+  },
+  {
+    "id": "q021",
+    "question": "¿Cómo debe obtener credenciales una aplicación que corre en EC2 y necesita leer de S3?",
+    "options": [
+      "Con llaves guardadas dentro de la AMI",
+      "Con un rol de IAM asignado a la instancia",
+      "Con llaves de acceso escritas en el código",
+      "Con las credenciales del usuario raíz"
+    ],
+    "answer": 1,
+    "explanation": "El perfil de instancia entrega credenciales temporales que se rotan solas, sin llaves fijas que se puedan filtrar.",
+    "service": "IAM",
+    "level": 100,
+    "tags": [
+      "seguridad",
+      "iam"
+    ]
+  },
+  {
+    "id": "q022",
+    "question": "Una política permite s3:DeleteObject y otra aplicable al mismo usuario lo deniega explícitamente. ¿Qué pasa?",
+    "options": [
+      "Gana la política más reciente",
+      "Gana el permiso (Allow)",
+      "Gana la política del grupo",
+      "Gana la denegación explícita"
+    ],
+    "answer": 3,
+    "explanation": "En la evaluación de políticas de AWS, un Deny explícito siempre prevalece sobre cualquier Allow.",
+    "service": "IAM",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "iam"
+    ]
+  },
+  {
+    "id": "q023",
+    "question": "En AWS Organizations, ¿qué define los permisos máximos que pueden usar las cuentas miembro?",
+    "options": [
+      "Los grupos de seguridad de la VPC",
+      "Las políticas de bucket de S3",
+      "Las Service Control Policies (SCP)",
+      "Los presupuestos de AWS Budgets"
+    ],
+    "answer": 2,
+    "explanation": "Las SCP establecen un límite de permisos para las cuentas de una unidad organizativa; no otorgan permisos por sí mismas.",
+    "service": "Organizations",
+    "level": 300,
+    "tags": [
+      "seguridad",
+      "gobierno"
+    ]
+  },
+  {
+    "id": "q024",
+    "question": "¿Qué servicio recomienda AWS para que los empleados accedan con inicio de sesión único (SSO) a varias cuentas?",
+    "options": [
+      "AWS Certificate Manager",
+      "AWS Secrets Manager",
+      "AWS IAM Identity Center",
+      "Amazon Inspector"
+    ],
+    "answer": 2,
+    "explanation": "IAM Identity Center centraliza el acceso de la fuerza laboral a múltiples cuentas y aplicaciones, y se integra con proveedores de identidad externos.",
+    "service": "IAM Identity Center",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "iam"
+    ]
+  },
+  {
+    "id": "q025",
+    "question": "¿Qué hace que una subred de una VPC sea pública?",
+    "options": [
+      "Un grupo de seguridad abierto",
+      "Una ruta hacia un Internet Gateway",
+      "Usar direcciones IPv6",
+      "Tener una NAT Gateway desplegada dentro"
+    ],
+    "answer": 1,
+    "explanation": "Una subred es pública cuando su tabla de rutas envía el tráfico de internet (0.0.0.0/0) a un Internet Gateway.",
+    "service": "VPC",
+    "level": 200,
+    "tags": [
+      "redes"
+    ]
+  },
+  {
+    "id": "q026",
+    "question": "Instancias en una subred privada deben descargar parches de internet por IPv4 sin ser accesibles desde afuera. ¿Qué usas?",
+    "options": [
+      "Un Internet Gateway en la subred privada",
+      "Un VPC peering con otra cuenta",
+      "Una NAT Gateway en una subred pública",
+      "Una conexión de AWS Direct Connect"
+    ],
+    "answer": 2,
+    "explanation": "La NAT Gateway permite conexiones salientes desde subredes privadas y bloquea las conexiones entrantes iniciadas desde internet.",
+    "service": "VPC",
+    "level": 200,
+    "tags": [
+      "redes"
+    ]
+  },
+  {
+    "id": "q027",
+    "question": "¿Cuál afirmación sobre grupos de seguridad y NACL es correcta?",
+    "options": [
+      "Ninguno de los dos tiene estado",
+      "Las NACL tienen estado y los grupos de seguridad no",
+      "Los grupos de seguridad tienen estado y las NACL no",
+      "Ambos tienen estado"
+    ],
+    "answer": 2,
+    "explanation": "Los grupos de seguridad permiten automáticamente el tráfico de respuesta; las NACL evalúan cada dirección por separado y requieren reglas de ida y vuelta.",
+    "service": "VPC",
+    "level": 200,
+    "tags": [
+      "redes",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q028",
+    "question": "¿Cómo accedes a S3 desde una subred privada sin pasar por internet ni pagar procesamiento de NAT?",
+    "options": [
+      "Con un gateway VPC endpoint para S3",
+      "Con una dirección IP elástica",
+      "Con un Internet Gateway",
+      "Con un egress-only internet gateway"
+    ],
+    "answer": 0,
+    "explanation": "El gateway endpoint agrega una ruta hacia S3 en la tabla de rutas; el tráfico se queda en la red de AWS y este tipo de endpoint no tiene costo.",
+    "service": "VPC",
+    "level": 300,
+    "tags": [
+      "redes",
+      "costos"
+    ]
+  },
+  {
+    "id": "q029",
+    "question": "Necesitas conectar decenas de VPC y tu red on-premises en un modelo hub-and-spoke administrable. ¿Qué servicio usas?",
+    "options": [
+      "Un Internet Gateway compartido",
+      "Amazon Route 53 Resolver",
+      "AWS Transit Gateway",
+      "AWS Global Accelerator"
+    ],
+    "answer": 2,
+    "explanation": "Transit Gateway actúa como un enrutador regional central y evita la malla de conexiones peering entre todas las VPC.",
+    "service": "Transit Gateway",
+    "level": 300,
+    "tags": [
+      "redes"
+    ]
+  },
+  {
+    "id": "q030",
+    "question": "¿Cuántas direcciones IPv4 reserva AWS en cada subred de una VPC?",
+    "options": [
+      "2",
+      "3",
+      "Ninguna",
+      "5"
+    ],
+    "answer": 3,
+    "explanation": "AWS reserva las cuatro primeras direcciones y la última de cada bloque CIDR de subred: red, enrutador, DNS, uso futuro y broadcast.",
+    "service": "VPC",
+    "level": 300,
+    "tags": [
+      "redes"
+    ]
+  },
+  {
+    "id": "q031",
+    "question": "Quieres que un bucket S3 privado solo pueda leerse a través de tu distribución de CloudFront. ¿Qué configuras?",
+    "options": [
+      "Origin Access Control (OAC)",
+      "S3 Transfer Acceleration",
+      "Un bucket público con CORS",
+      "URL prefirmadas de S3 sin CloudFront"
+    ],
+    "answer": 0,
+    "explanation": "OAC permite que CloudFront firme las solicitudes al origen S3; la política del bucket solo concede lectura a esa distribución. Así funciona este mismo sitio.",
+    "service": "CloudFront",
+    "level": 300,
+    "tags": [
+      "redes",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q032",
+    "question": "Para usar un certificado de AWS Certificate Manager (ACM) en una distribución de CloudFront, ¿en qué región debes solicitarlo?",
+    "options": [
+      "En sa-east-1 (São Paulo)",
+      "En la región del bucket de origen",
+      "us-east-1 (Norte de Virginia)",
+      "En cualquier región, da igual"
+    ],
+    "answer": 2,
+    "explanation": "CloudFront es un servicio global que solo toma certificados de ACM emitidos o importados en us-east-1.",
+    "service": "ACM",
+    "level": 300,
+    "tags": [
+      "seguridad",
+      "redes",
+      "curiosidades"
+    ]
+  },
+  {
+    "id": "q033",
+    "question": "Quieres enviar a cada usuario a la región de AWS que le responda más rápido. ¿Qué política de enrutamiento de Route 53 usas?",
+    "options": [
+      "Enrutamiento basado en latencia",
+      "Enrutamiento por geolocalización",
+      "Enrutamiento ponderado",
+      "Enrutamiento simple"
+    ],
+    "answer": 0,
+    "explanation": "El enrutamiento por latencia responde con el registro de la región que ofrece menor latencia al usuario, según mediciones de AWS.",
+    "service": "Route 53",
+    "level": 200,
+    "tags": [
+      "redes",
+      "dns"
+    ]
+  },
+  {
+    "id": "q034",
+    "question": "¿De dónde viene el nombre de Amazon Route 53?",
+    "options": [
+      "Del puerto 53, que usa el DNS",
+      "De sus 53 ubicaciones iniciales",
+      "De la carretera donde nació AWS",
+      "De ser el servicio número 53 de AWS"
+    ],
+    "answer": 0,
+    "explanation": "El DNS atiende en el puerto 53 (TCP y UDP). El nombre también es un guiño a la famosa Ruta 66 de Estados Unidos.",
+    "service": "Route 53",
+    "level": 100,
+    "tags": [
+      "curiosidades",
+      "dns"
+    ]
+  },
+  {
+    "id": "q035",
+    "question": "¿Cuál es el propósito principal de un despliegue Multi-AZ de Amazon RDS con una instancia en espera (standby)?",
+    "options": [
+      "Escalar lecturas con la instancia en espera",
+      "Reducir el costo de la base de datos",
+      "Replicar los datos a otra región",
+      "Alta disponibilidad con failover automático"
+    ],
+    "answer": 3,
+    "explanation": "La réplica en espera síncrona en otra AZ toma el control automáticamente si falla la principal; en este modelo la standby no atiende lecturas.",
+    "service": "RDS",
+    "level": 200,
+    "tags": [
+      "bases-de-datos",
+      "resiliencia"
+    ]
+  },
+  {
+    "id": "q036",
+    "question": "¿Cómo replica Amazon Aurora su capa de almacenamiento?",
+    "options": [
+      "4 copias en 4 regiones",
+      "3 copias en una sola zona",
+      "6 copias en 3 zonas de disponibilidad",
+      "2 copias en 2 zonas de disponibilidad"
+    ],
+    "answer": 2,
+    "explanation": "El volumen de Aurora mantiene seis copias de los datos repartidas en tres AZ, lo que tolera la pérdida de una AZ completa sin perder datos.",
+    "service": "Aurora",
+    "level": 300,
+    "tags": [
+      "bases-de-datos",
+      "resiliencia"
+    ]
+  },
+  {
+    "id": "q037",
+    "question": "Cientos de funciones Lambda concurrentes agotan las conexiones de tu base de datos RDS. ¿Qué servicio lo resuelve?",
+    "options": [
+      "Amazon RDS Proxy",
+      "AWS Database Migration Service",
+      "Amazon ElastiCache",
+      "Aurora Global Database"
+    ],
+    "answer": 0,
+    "explanation": "RDS Proxy mantiene un pool de conexiones compartido entre las funciones, lo que reduce la presión sobre la base de datos y acelera los failovers.",
+    "service": "RDS Proxy",
+    "level": 300,
+    "tags": [
+      "bases-de-datos",
+      "serverless"
+    ]
+  },
+  {
+    "id": "q038",
+    "question": "¿Qué es Amazon Bedrock?",
+    "options": [
+      "Un servicio para etiquetar datos con equipos de personas",
+      "Un IDE para escribir código con IA",
+      "Una base de datos vectorial dedicada",
+      "Un servicio para usar modelos fundacionales vía API"
+    ],
+    "answer": 3,
+    "explanation": "Bedrock da acceso administrado a modelos fundacionales de varios proveedores mediante una API, sin administrar infraestructura.",
+    "service": "Bedrock",
+    "level": 100,
+    "tags": [
+      "ia-generativa",
+      "bedrock"
+    ]
+  },
+  {
+    "id": "q039",
+    "question": "¿Qué capacidad de Amazon Bedrock implementa RAG conectando tus documentos con un modelo?",
+    "options": [
+      "Amazon Bedrock Guardrails",
+      "Amazon Bedrock Knowledge Bases",
+      "Model evaluation",
+      "Provisioned Throughput"
+    ],
+    "answer": 1,
+    "explanation": "Knowledge Bases ingiere tus documentos, genera embeddings, los guarda en un almacén vectorial y recupera fragmentos relevantes en cada consulta.",
+    "service": "Bedrock",
+    "level": 200,
+    "tags": [
+      "ia-generativa",
+      "rag"
+    ]
+  },
+  {
+    "id": "q040",
+    "question": "Quieres filtrar temas prohibidos y ocultar datos personales (PII) en las respuestas de tu app generativa. ¿Qué usas?",
+    "options": [
+      "Amazon Bedrock Knowledge Bases",
+      "Amazon Bedrock Guardrails",
+      "Batch inference de Bedrock",
+      "Amazon Bedrock Flows"
+    ],
+    "answer": 1,
+    "explanation": "Guardrails aplica políticas configurables de contenido, temas denegados, filtros de palabras y enmascaramiento de PII a entradas y salidas.",
+    "service": "Bedrock",
+    "level": 200,
+    "tags": [
+      "ia-generativa",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q041",
+    "question": "¿Qué es RAG (Retrieval-Augmented Generation)?",
+    "options": [
+      "Generar imágenes a partir de texto",
+      "Comprimir el modelo para que sea más rápido",
+      "Recuperar datos relevantes y darlos como contexto al modelo",
+      "Reentrenar el modelo completo cada vez que llega una pregunta"
+    ],
+    "answer": 2,
+    "explanation": "En RAG, antes de generar, se buscan fragmentos relevantes en una fuente externa y se agregan al prompt, lo que mejora la precisión sin reentrenar.",
+    "service": "IA generativa",
+    "level": 200,
+    "tags": [
+      "ia-generativa",
+      "rag"
+    ]
+  },
+  {
+    "id": "q042",
+    "question": "¿Qué ofrece Amazon Bedrock AgentCore?",
+    "options": [
+      "Un IDE para programar con asistencia de IA",
+      "Servicios para desplegar y operar agentes de IA a escala",
+      "Un modelo fundacional propio entrenado y alojado por Amazon",
+      "Una base de datos vectorial administrada"
+    ],
+    "answer": 1,
+    "explanation": "AgentCore reúne componentes como Runtime, Memory, Identity, Gateway y Observability para llevar agentes a producción con cualquier framework.",
+    "service": "Bedrock AgentCore",
+    "level": 300,
+    "tags": [
+      "agentes",
+      "ia-generativa"
+    ]
+  },
+  {
+    "id": "q043",
+    "question": "¿Qué es Strands Agents?",
+    "options": [
+      "Un SDK de código abierto para construir agentes",
+      "Un modelo de lenguaje creado por Amazon",
+      "Una herramienta para etiquetar datos",
+      "Un servicio administrado de bases vectoriales"
+    ],
+    "answer": 0,
+    "explanation": "Strands Agents es un SDK open source, impulsado por AWS, que construye agentes con un enfoque guiado por el modelo: prompt, herramientas y modelo.",
+    "service": "Strands Agents",
+    "level": 200,
+    "tags": [
+      "agentes",
+      "ia-generativa"
+    ]
+  },
+  {
+    "id": "q044",
+    "question": "¿Qué es MCP (Model Context Protocol)?",
+    "options": [
+      "Un servicio de AWS para monitorear GPU",
+      "Un formato para comprimir modelos",
+      "Un lenguaje de consultas para bases de datos vectoriales en AWS",
+      "Un protocolo abierto para conectar modelos con herramientas"
+    ],
+    "answer": 3,
+    "explanation": "MCP estandariza cómo los modelos y agentes descubren y usan herramientas y fuentes de datos externas mediante servidores MCP.",
+    "service": "IA generativa",
+    "level": 200,
+    "tags": [
+      "agentes",
+      "mcp"
+    ]
+  },
+  {
+    "id": "q045",
+    "question": "¿Qué caracteriza a Kiro, el IDE agéntico de AWS?",
+    "options": [
+      "Administrar la facturación de cuentas",
+      "Desplegar contenedores sin servidores",
+      "Guardar la memoria de los agentes",
+      "Desarrollo dirigido por especificaciones"
+    ],
+    "answer": 3,
+    "explanation": "Kiro convierte una idea en especificaciones (requisitos, diseño y tareas) y luego implementa con agentes siguiendo esa especificación.",
+    "service": "Kiro",
+    "level": 200,
+    "tags": [
+      "desarrollo",
+      "ia-generativa"
+    ]
+  },
+  {
+    "id": "q046",
+    "question": "¿Qué servicio de AWS sirve para construir, entrenar y desplegar tus propios modelos de machine learning?",
+    "options": [
+      "Amazon Comprehend",
+      "Amazon SageMaker AI",
+      "AWS Glue",
+      "Amazon Rekognition"
+    ],
+    "answer": 1,
+    "explanation": "SageMaker AI cubre todo el ciclo de ML: preparación, entrenamiento, ajuste, despliegue y monitoreo. Rekognition y Comprehend son servicios de IA ya entrenados.",
+    "service": "SageMaker",
+    "level": 100,
+    "tags": [
+      "machine-learning"
+    ]
+  },
+  {
+    "id": "q047",
+    "question": "¿Qué servicio ofrece Kubernetes administrado en AWS?",
+    "options": [
+      "Amazon ECS",
+      "Amazon EKS",
+      "Amazon ECR",
+      "AWS Batch"
+    ],
+    "answer": 1,
+    "explanation": "EKS administra el plano de control de Kubernetes. ECS es el orquestador propio de AWS y ECR es el registro de imágenes.",
+    "service": "EKS",
+    "level": 100,
+    "tags": [
+      "contenedores"
+    ]
+  },
+  {
+    "id": "q048",
+    "question": "Quieres ejecutar contenedores en ECS o EKS sin administrar servidores ni instancias EC2. ¿Qué usas?",
+    "options": [
+      "AWS Fargate",
+      "Amazon Lightsail",
+      "AWS Outposts",
+      "Amazon EC2 Auto Scaling"
+    ],
+    "answer": 0,
+    "explanation": "Fargate es el motor de cómputo serverless para contenedores: defines CPU y memoria por tarea o pod y AWS administra la infraestructura.",
+    "service": "Fargate",
+    "level": 100,
+    "tags": [
+      "contenedores",
+      "serverless"
+    ]
+  },
+  {
+    "id": "q049",
+    "question": "En Amazon ECS, ¿qué rol usa el código de tu contenedor para llamar a otros servicios como DynamoDB?",
+    "options": [
+      "El task role (rol de la tarea)",
+      "El task execution role",
+      "El rol de la instancia por defecto",
+      "El rol vinculado al servicio ECS"
+    ],
+    "answer": 0,
+    "explanation": "El task role entrega credenciales a la aplicación. El execution role lo usa el agente de ECS para descargar imágenes y enviar logs.",
+    "service": "ECS",
+    "level": 300,
+    "tags": [
+      "contenedores",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q050",
+    "question": "¿Qué servicio recolecta métricas y logs y te permite crear alarmas sobre tus recursos?",
+    "options": [
+      "Amazon CloudWatch",
+      "AWS Trusted Advisor",
+      "AWS Artifact",
+      "AWS CloudTrail"
+    ],
+    "answer": 0,
+    "explanation": "CloudWatch centraliza métricas, logs, alarmas y dashboards. CloudTrail registra la actividad de la API.",
+    "service": "CloudWatch",
+    "level": 100,
+    "tags": [
+      "observabilidad"
+    ]
+  },
+  {
+    "id": "q051",
+    "question": "¿Qué servicio registra quién hizo cada llamada a la API de AWS, cuándo y desde dónde?",
+    "options": [
+      "AWS Config",
+      "AWS CloudTrail",
+      "Amazon Inspector",
+      "AWS X-Ray"
+    ],
+    "answer": 1,
+    "explanation": "CloudTrail registra los eventos de la API y de la consola para auditoría y análisis de seguridad.",
+    "service": "CloudTrail",
+    "level": 100,
+    "tags": [
+      "seguridad",
+      "observabilidad"
+    ]
+  },
+  {
+    "id": "q052",
+    "question": "¿Qué servicio evalúa si tus recursos cumplen reglas de configuración y guarda el historial de sus cambios?",
+    "options": [
+      "AWS Config",
+      "AWS CloudFormation",
+      "Amazon GuardDuty",
+      "Amazon Macie"
+    ],
+    "answer": 0,
+    "explanation": "AWS Config inventaría los recursos, registra cada cambio de configuración y los evalúa contra reglas administradas o personalizadas.",
+    "service": "Config",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "gobierno"
+    ]
+  },
+  {
+    "id": "q053",
+    "question": "Una petición atraviesa API Gateway, tres funciones Lambda y DynamoDB, y quieres ver dónde se pierde el tiempo. ¿Qué usas?",
+    "options": [
+      "AWS Trusted Advisor",
+      "AWS CloudTrail",
+      "AWS Config",
+      "AWS X-Ray"
+    ],
+    "answer": 3,
+    "explanation": "X-Ray sigue cada solicitud a través de los servicios y muestra la latencia de cada tramo en un mapa de servicios.",
+    "service": "X-Ray",
+    "level": 200,
+    "tags": [
+      "observabilidad"
+    ]
+  },
+  {
+    "id": "q054",
+    "question": "¿Cuántos pilares tiene hoy el AWS Well-Architected Framework?",
+    "options": [
+      "Cinco",
+      "Seis",
+      "Cuatro",
+      "Siete"
+    ],
+    "answer": 1,
+    "explanation": "Excelencia operativa, seguridad, fiabilidad, eficiencia del rendimiento, optimización de costos y sostenibilidad (agregado en 2021).",
+    "service": "Well-Architected",
+    "level": 100,
+    "tags": [
+      "well-architected"
+    ]
+  },
+  {
+    "id": "q055",
+    "question": "¿Cuál de estos NO es un pilar del AWS Well-Architected Framework?",
+    "options": [
+      "Optimización de costos",
+      "Sostenibilidad",
+      "Excelencia operativa",
+      "Escalabilidad"
+    ],
+    "answer": 3,
+    "explanation": "La escalabilidad se trata dentro de pilares como fiabilidad y eficiencia del rendimiento, pero no es un pilar en sí mismo.",
+    "service": "Well-Architected",
+    "level": 200,
+    "tags": [
+      "well-architected"
+    ]
+  },
+  {
+    "id": "q056",
+    "question": "En el modelo de responsabilidad compartida, ¿qué le corresponde al cliente cuando usa Amazon EC2?",
+    "options": [
+      "Parchear el sistema operativo invitado",
+      "El hardware de red de la región",
+      "El mantenimiento del hipervisor",
+      "La seguridad física de los centros de datos"
+    ],
+    "answer": 0,
+    "explanation": "AWS protege la infraestructura (seguridad de la nube); el cliente protege lo que pone en ella, como el sistema operativo, los datos y la configuración de red.",
+    "service": "Fundamentos",
+    "level": 100,
+    "tags": [
+      "fundamentos",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q057",
+    "question": "¿Qué es una zona de disponibilidad (AZ)?",
+    "options": [
+      "Un país donde AWS vende servicios",
+      "Uno o más centros de datos aislados en una región",
+      "Un conjunto de ubicaciones de borde de Amazon CloudFront",
+      "Una cuenta de AWS aislada"
+    ],
+    "answer": 1,
+    "explanation": "Cada AZ tiene energía, red y conectividad redundantes y está separada físicamente de las demás AZ de la misma región.",
+    "service": "Fundamentos",
+    "level": 100,
+    "tags": [
+      "fundamentos",
+      "infraestructura-global"
+    ]
+  },
+  {
+    "id": "q058",
+    "question": "¿Qué servicio te avisa cuando tu gasto real o pronosticado supera el umbral que definiste?",
+    "options": [
+      "AWS Artifact",
+      "AWS Pricing Calculator",
+      "AWS Trusted Advisor",
+      "AWS Budgets"
+    ],
+    "answer": 3,
+    "explanation": "AWS Budgets envía alertas por correo o SNS y puede ejecutar acciones cuando el costo o el uso superan los límites definidos.",
+    "service": "Costos",
+    "level": 100,
+    "tags": [
+      "costos",
+      "finops"
+    ]
+  },
+  {
+    "id": "q059",
+    "question": "Quieres saber cuánto gasta cada proyecto o equipo dentro de una misma cuenta. ¿Qué usas?",
+    "options": [
+      "Etiquetas de asignación de costos",
+      "Regiones diferentes por equipo",
+      "Grupos de seguridad por proyecto",
+      "Una VPC distinta por equipo"
+    ],
+    "answer": 0,
+    "explanation": "Al activar etiquetas (tags) como de asignación de costos, puedes filtrar y agrupar el gasto por ellas en Cost Explorer y en los informes.",
+    "service": "Costos",
+    "level": 200,
+    "tags": [
+      "costos",
+      "finops"
+    ]
+  },
+  {
+    "id": "q060",
+    "question": "¿Qué transferencia de datos normalmente NO tiene costo en AWS?",
+    "options": [
+      "El tráfico entre AZ por IP privada",
+      "La salida de EC2 hacia internet",
+      "La entrada de datos desde internet",
+      "La transferencia entre regiones"
+    ],
+    "answer": 2,
+    "explanation": "Los datos que entran a AWS desde internet no se cobran; la salida a internet, entre regiones y entre zonas de disponibilidad sí tiene costo.",
+    "service": "Costos",
+    "level": 200,
+    "tags": [
+      "costos",
+      "redes"
+    ]
+  },
+  {
+    "id": "q061",
+    "question": "Necesitas orquestar varios pasos con reintentos, manejo de errores y un flujo visual. ¿Qué servicio usas?",
+    "options": [
+      "Amazon SQS",
+      "AWS Step Functions",
+      "Amazon SNS",
+      "Amazon Kinesis"
+    ],
+    "answer": 1,
+    "explanation": "Step Functions define máquinas de estado con reintentos, condiciones, paralelismo y manejo de errores declarativo.",
+    "service": "Step Functions",
+    "level": 200,
+    "tags": [
+      "serverless",
+      "orquestacion"
+    ]
+  },
+  {
+    "id": "q062",
+    "question": "¿Qué tipo de flujo de Step Functions conviene para eventos de alto volumen que terminan en menos de 5 minutos?",
+    "options": [
+      "Standard Workflows",
+      "Activity workers",
+      "Express Workflows",
+      "Distributed Map en modo Standard"
+    ],
+    "answer": 2,
+    "explanation": "Los Express Workflows están pensados para alto volumen y corta duración (hasta 5 minutos); los Standard pueden durar hasta un año.",
+    "service": "Step Functions",
+    "level": 300,
+    "tags": [
+      "serverless",
+      "orquestacion"
+    ]
+  },
+  {
+    "id": "q063",
+    "question": "¿Qué servicio es un bus de eventos serverless que enruta eventos de AWS, de tus apps y de SaaS según reglas?",
+    "options": [
+      "Amazon MQ",
+      "AWS AppSync",
+      "Amazon Kinesis Video Streams",
+      "Amazon EventBridge"
+    ],
+    "answer": 3,
+    "explanation": "EventBridge recibe eventos y los filtra con reglas basadas en patrones para enviarlos a destinos como Lambda, SQS o Step Functions.",
+    "service": "EventBridge",
+    "level": 200,
+    "tags": [
+      "eventos",
+      "serverless"
+    ]
+  },
+  {
+    "id": "q064",
+    "question": "Quieres desacoplar un productor y un consumidor con una cola donde los mensajes esperan a ser procesados. ¿Qué servicio usas?",
+    "options": [
+      "Amazon Route 53",
+      "Amazon CloudFront",
+      "Amazon SNS",
+      "Amazon SQS"
+    ],
+    "answer": 3,
+    "explanation": "SQS es una cola administrada: los mensajes se guardan hasta que un consumidor los procesa y los elimina.",
+    "service": "SQS",
+    "level": 100,
+    "tags": [
+      "mensajeria",
+      "desacoplamiento"
+    ]
+  },
+  {
+    "id": "q065",
+    "question": "¿Cómo envías el mismo mensaje a varias colas SQS al mismo tiempo?",
+    "options": [
+      "Con una dead-letter queue compartida",
+      "Con una cola FIFO separada por cada mensaje enviado",
+      "Con un tema de SNS y varias colas suscritas",
+      "Con long polling en las colas"
+    ],
+    "answer": 2,
+    "explanation": "Es el patrón fan-out: cada mensaje publicado en el tema de SNS se entrega a todas las suscripciones, incluidas las colas SQS.",
+    "service": "SNS",
+    "level": 200,
+    "tags": [
+      "mensajeria",
+      "desacoplamiento"
+    ]
+  },
+  {
+    "id": "q066",
+    "question": "Tu sistema de pedidos exige orden estricto y que cada mensaje se procese una sola vez. ¿Qué tipo de cola eliges?",
+    "options": [
+      "Un tema de SNS estándar",
+      "Una cola SQS FIFO",
+      "Un stream de Kinesis con una sola partición",
+      "Una cola SQS estándar"
+    ],
+    "answer": 1,
+    "explanation": "Las colas FIFO garantizan el orden dentro de cada grupo de mensajes y procesamiento exactamente una vez con deduplicación.",
+    "service": "SQS",
+    "level": 200,
+    "tags": [
+      "mensajeria"
+    ]
+  },
+  {
+    "id": "q067",
+    "question": "En SQS, ¿qué evita que otro consumidor reciba un mensaje mientras el primero lo está procesando?",
+    "options": [
+      "El visibility timeout",
+      "La dead-letter queue",
+      "El long polling",
+      "El período de retención"
+    ],
+    "answer": 0,
+    "explanation": "Al recibir un mensaje, este se oculta durante el visibility timeout; si no se elimina a tiempo, vuelve a ser visible para otros consumidores.",
+    "service": "SQS",
+    "level": 300,
+    "tags": [
+      "mensajeria"
+    ]
+  },
+  {
+    "id": "q068",
+    "question": "¿Qué servicio crea y administra llaves de cifrado que usan otros servicios de AWS?",
+    "options": [
+      "AWS Shield",
+      "Amazon Macie",
+      "AWS Artifact",
+      "AWS KMS"
+    ],
+    "answer": 3,
+    "explanation": "AWS Key Management Service administra llaves de cifrado, controla su uso con políticas y registra cada uso en CloudTrail.",
+    "service": "KMS",
+    "level": 100,
+    "tags": [
+      "seguridad",
+      "cifrado"
+    ]
+  },
+  {
+    "id": "q069",
+    "question": "Quieres guardar la contraseña de tu base de datos RDS y rotarla automáticamente. ¿Qué servicio usas?",
+    "options": [
+      "Las etiquetas de la instancia",
+      "Un archivo en un bucket público",
+      "Variables de entorno sin cifrar",
+      "AWS Secrets Manager"
+    ],
+    "answer": 3,
+    "explanation": "Secrets Manager almacena secretos cifrados con KMS y puede rotarlos de forma automática, con integración nativa para RDS.",
+    "service": "Secrets Manager",
+    "level": 200,
+    "tags": [
+      "seguridad"
+    ]
+  },
+  {
+    "id": "q070",
+    "question": "¿Qué servicio detecta amenazas analizando de forma continua fuentes como CloudTrail, logs de flujo de VPC y DNS?",
+    "options": [
+      "AWS Firewall Manager",
+      "Amazon GuardDuty",
+      "AWS Shield Advanced",
+      "Amazon Detective"
+    ],
+    "answer": 1,
+    "explanation": "GuardDuty usa inteligencia de amenazas y machine learning sobre esas fuentes para generar hallazgos de actividad sospechosa.",
+    "service": "GuardDuty",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "deteccion"
+    ]
+  },
+  {
+    "id": "q071",
+    "question": "¿Qué protección contra DDoS reciben todos los clientes de AWS sin costo adicional?",
+    "options": [
+      "AWS WAF con reglas administradas",
+      "AWS Shield Advanced",
+      "AWS Shield Standard",
+      "AWS Network Firewall"
+    ],
+    "answer": 2,
+    "explanation": "Shield Standard protege de forma automática contra los ataques DDoS más comunes en capas de red y transporte; Advanced tiene costo.",
+    "service": "Shield",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "redes"
+    ]
+  },
+  {
+    "id": "q072",
+    "question": "Quieres bloquear inyección SQL y cross-site scripting antes de que lleguen a tu aplicación detrás de CloudFront. ¿Qué usas?",
+    "options": [
+      "Grupos de seguridad",
+      "AWS WAF",
+      "AWS Shield Standard",
+      "NACL de la VPC"
+    ],
+    "answer": 1,
+    "explanation": "AWS WAF filtra solicitudes HTTP(S) en capa 7 con reglas propias o administradas contra ataques comunes como SQLi y XSS.",
+    "service": "WAF",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "redes"
+    ]
+  },
+  {
+    "id": "q073",
+    "question": "¿Qué servicio descubre datos sensibles, como información personal, almacenados en Amazon S3?",
+    "options": [
+      "Amazon Macie",
+      "Amazon Inspector",
+      "Amazon GuardDuty",
+      "AWS Audit Manager"
+    ],
+    "answer": 0,
+    "explanation": "Macie usa machine learning y coincidencia de patrones para identificar y reportar datos sensibles en buckets de S3.",
+    "service": "Macie",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "datos"
+    ]
+  },
+  {
+    "id": "q074",
+    "question": "¿Qué servicio centraliza y automatiza las copias de seguridad de servicios como EBS, RDS, DynamoDB y EFS con políticas?",
+    "options": [
+      "AWS Storage Gateway",
+      "Amazon S3 Replication",
+      "AWS DataSync",
+      "AWS Backup"
+    ],
+    "answer": 3,
+    "explanation": "AWS Backup define planes de respaldo centralizados, con copias entre cuentas y regiones y bóvedas protegidas contra borrado.",
+    "service": "AWS Backup",
+    "level": 200,
+    "tags": [
+      "resiliencia",
+      "aws-backup"
+    ]
+  },
+  {
+    "id": "q075",
+    "question": "¿Qué estrategia de recuperación ante desastres ofrece el menor RTO y RPO, pero al mayor costo?",
+    "options": [
+      "Pilot light",
+      "Activo-activo multisitio",
+      "Warm standby",
+      "Backup and restore"
+    ],
+    "answer": 1,
+    "explanation": "En activo-activo varias regiones atienden tráfico al mismo tiempo, así que la recuperación es casi inmediata, pero duplicas la infraestructura.",
+    "service": "Resiliencia",
+    "level": 300,
+    "tags": [
+      "resiliencia",
+      "recuperacion-ante-desastres"
+    ]
+  },
+  {
+    "id": "q076",
+    "question": "¿Qué mide el RTO (Recovery Time Objective)?",
+    "options": [
+      "El porcentaje de disponibilidad comprometido en el SLA",
+      "El tiempo entre dos copias de seguridad",
+      "La pérdida máxima de datos aceptable",
+      "El tiempo máximo aceptable para restaurar el servicio"
+    ],
+    "answer": 3,
+    "explanation": "El RTO es cuánto tiempo puede estar caído el servicio; el RPO es cuántos datos (medidos en tiempo) puedes permitirte perder.",
+    "service": "Resiliencia",
+    "level": 200,
+    "tags": [
+      "resiliencia",
+      "recuperacion-ante-desastres"
+    ]
+  },
+  {
+    "id": "q077",
+    "question": "¿Qué servicio permite consultar con SQL los datos almacenados en S3, sin servidores ni cargarlos a una base de datos?",
+    "options": [
+      "Amazon DynamoDB",
+      "Amazon Neptune",
+      "Amazon Athena",
+      "Amazon RDS"
+    ],
+    "answer": 2,
+    "explanation": "Athena es un motor de consultas serverless sobre datos en S3; pagas por los datos escaneados en cada consulta.",
+    "service": "Datos",
+    "level": 100,
+    "tags": [
+      "datos",
+      "analitica"
+    ]
+  },
+  {
+    "id": "q078",
+    "question": "¿Qué servicio serverless ofrece ETL y un catálogo de datos central para tu data lake?",
+    "options": [
+      "AWS Glue",
+      "Amazon AppFlow",
+      "AWS Data Exchange",
+      "Amazon EMR on EC2"
+    ],
+    "answer": 0,
+    "explanation": "Glue descubre esquemas con crawlers, los registra en el Data Catalog y ejecuta trabajos de transformación sin administrar servidores.",
+    "service": "Datos",
+    "level": 200,
+    "tags": [
+      "datos",
+      "etl"
+    ]
+  },
+  {
+    "id": "q079",
+    "question": "¿Qué servicio centraliza permisos detallados, a nivel de tabla, columna y fila, sobre un data lake en S3?",
+    "options": [
+      "AWS Glue DataBrew",
+      "Amazon QuickSight",
+      "AWS Lake Formation",
+      "Amazon Kinesis Data Firehose"
+    ],
+    "answer": 2,
+    "explanation": "Lake Formation administra el acceso granular a los datos registrados en el Data Catalog y lo aplica en servicios como Athena y Redshift.",
+    "service": "Datos",
+    "level": 300,
+    "tags": [
+      "datos",
+      "gobierno-de-datos"
+    ]
+  },
+  {
+    "id": "q080",
+    "question": "¿Qué herramienta te permite definir infraestructura con TypeScript o Python y luego sintetizarla a CloudFormation?",
+    "options": [
+      "AWS Proton",
+      "AWS CDK",
+      "AWS SAM CLI local",
+      "AWS Amplify Console"
+    ],
+    "answer": 1,
+    "explanation": "El Cloud Development Kit usa lenguajes de programación y constructs reutilizables que se sintetizan en plantillas de CloudFormation.",
+    "service": "CDK",
+    "level": 200,
+    "tags": [
+      "iac",
+      "desarrollo"
+    ]
+  },
+  {
+    "id": "q081",
+    "question": "En Terraform, ¿qué archivo guarda el estado de los recursos que administra?",
+    "options": [
+      "main.tf",
+      "variables.tf",
+      "terraform.tfstate",
+      ".terraform.lock.hcl"
+    ],
+    "answer": 2,
+    "explanation": "El archivo de estado mapea la configuración con los recursos reales; en equipo se recomienda guardarlo en un backend remoto, como S3.",
+    "service": "Terraform",
+    "level": 200,
+    "tags": [
+      "iac",
+      "terraform"
+    ]
+  },
+  {
+    "id": "q082",
+    "question": "¿Qué estrategia de despliegue mantiene dos entornos idénticos y cambia el tráfico de uno a otro para liberar sin caídas?",
+    "options": [
+      "Despliegue manual por SSH",
+      "Blue/green",
+      "Recreate (todo a la vez)",
+      "Despliegue in-place"
+    ],
+    "answer": 1,
+    "explanation": "En blue/green la versión nueva se levanta en paralelo y el tráfico se cambia cuando está lista; volver atrás es redirigir al entorno anterior.",
+    "service": "DevOps",
+    "level": 200,
+    "tags": [
+      "ci-cd",
+      "devops"
+    ]
+  },
+  {
+    "id": "q083",
+    "question": "Quieres enrutar el tráfico HTTP por ruta (por ejemplo, /api y /img) a distintos grupos de destino. ¿Qué balanceador usas?",
+    "options": [
+      "Classic Load Balancer",
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Gateway Load Balancer"
+    ],
+    "answer": 1,
+    "explanation": "El ALB opera en capa 7 y enruta según rutas, encabezados o host; el NLB trabaja en capa 4 (TCP/UDP).",
+    "service": "ELB",
+    "level": 200,
+    "tags": [
+      "redes",
+      "balanceo"
+    ]
+  },
+  {
+    "id": "q084",
+    "question": "¿Cómo accedes a la terminal de una instancia EC2 sin abrir el puerto 22 ni administrar llaves SSH?",
+    "options": [
+      "Con el usuario raíz de la cuenta",
+      "Con una regla 0.0.0.0/0 al puerto 22",
+      "Con AWS Systems Manager Session Manager",
+      "Con una IP elástica pública"
+    ],
+    "answer": 2,
+    "explanation": "Session Manager abre sesiones auditables a través del agente de SSM y controla el acceso con IAM, sin puertos de entrada abiertos.",
+    "service": "Systems Manager",
+    "level": 200,
+    "tags": [
+      "seguridad",
+      "operaciones"
+    ]
+  },
+  {
+    "id": "q085",
+    "question": "Desde julio de 2025, ¿qué reciben las cuentas nuevas en el plan gratuito de AWS?",
+    "options": [
+      "12 meses de EC2 ilimitado",
+      "1000 USD en créditos sin vencimiento",
+      "Hasta 200 USD en créditos por 6 meses",
+      "Acceso gratis permanente a todo"
+    ],
+    "answer": 2,
+    "explanation": "Las cuentas nuevas reciben 100 USD al registrarse y pueden ganar hasta 100 USD más explorando servicios; el plan gratuito dura hasta 6 meses.",
+    "service": "Free Tier",
+    "level": 100,
+    "tags": [
+      "costos",
+      "fundamentos"
+    ]
+  },
+  {
+    "id": "q086",
+    "question": "¿Qué certificación reemplazó a AWS Certified SysOps Administrator – Associate?",
+    "options": [
+      "AWS Certified CloudOps Engineer – Associate",
+      "AWS Certified DevOps Engineer – Professional",
+      "AWS Certified Data Engineer – Associate",
+      "AWS Certified Developer – Associate"
+    ],
+    "answer": 0,
+    "explanation": "SysOps Administrator cambió de nombre a CloudOps Engineer – Associate con la versión SOA-C03 del examen.",
+    "service": "Certificaciones",
+    "level": 200,
+    "tags": [
+      "certificaciones",
+      "curiosidades"
+    ]
+  },
+  {
+    "id": "q087",
+    "question": "¿Qué certificación de AWS se retiró el 31 de marzo de 2026?",
+    "options": [
+      "Machine Learning – Specialty",
+      "Cloud Practitioner",
+      "Security – Specialty",
+      "Solutions Architect – Associate"
+    ],
+    "answer": 0,
+    "explanation": "El último día para presentar Machine Learning – Specialty fue el 31 de marzo de 2026; quienes la obtuvieron la conservan activa 3 años.",
+    "service": "Certificaciones",
+    "level": 200,
+    "tags": [
+      "certificaciones",
+      "curiosidades"
+    ]
+  },
+  {
+    "id": "q088",
+    "question": "¿Qué servicio se lanzó el 14 de marzo de 2006 (Día de Pi) y marcó el inicio público de AWS como plataforma?",
+    "options": [
+      "Amazon S3",
+      "Amazon DynamoDB",
+      "AWS Lambda",
+      "Amazon EC2"
+    ],
+    "answer": 0,
+    "explanation": "Amazon S3 se lanzó el 14 de marzo de 2006; EC2 llegó en beta en agosto de ese año, Lambda en 2014 y DynamoDB en 2012.",
+    "service": "Curiosidades",
+    "level": 100,
+    "tags": [
+      "curiosidades",
+      "historia"
+    ]
+  },
+  {
+    "id": "q089",
+    "question": "¿Cómo se llama la conferencia anual más grande de AWS, que se celebra en Las Vegas?",
+    "options": [
+      "AWS re:Inforce",
+      "AWS Community Day",
+      "AWS re:Invent",
+      "AWS Summit"
+    ],
+    "answer": 2,
+    "explanation": "re:Invent se celebra cada año en Las Vegas, entre noviembre y diciembre. re:Inforce se enfoca en seguridad y los Summits son eventos regionales.",
+    "service": "Curiosidades",
+    "level": 100,
+    "tags": [
+      "curiosidades",
+      "comunidad"
+    ]
+  },
+  {
+    "id": "q090",
+    "question": "¿Quién organiza un AWS User Group como el de Valle del Cauca?",
+    "options": [
+      "Una empresa socia que cobra la entrada",
+      "Una universidad como materia electiva",
+      "Voluntarios de la comunidad",
+      "Empleados de AWS como parte de su trabajo"
+    ],
+    "answer": 2,
+    "explanation": "Los AWS User Groups son comunidades independientes lideradas por voluntarios que comparten conocimiento; AWS los apoya, pero no los dirige.",
+    "service": "Curiosidades",
+    "level": 100,
+    "tags": [
+      "curiosidades",
+      "comunidad"
+    ]
+  }
+]

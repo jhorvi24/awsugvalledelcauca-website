@@ -1,0 +1,180 @@
+---
+import { Search } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const links = [
+  { href: '/', label: 'Inicio' },
+  { href: '/charlas/', label: 'Charlas' },
+  { href: '/eventos/', label: 'Eventos' },
+  { href: '/roadmap/', label: 'Roadmap' },
+  { href: '/reto/', label: 'Reto del día' },
+  { href: '/comunidad/', label: 'Comunidad' },
+];
+---
+
+<BaseLayout title="Señal perdida" description="Esta página no existe o se movió." noindex>
+  <section class="lost">
+    <div class="grid-bg lost-grid" aria-hidden="true"></div>
+    <div class="wrap lost-inner">
+      <div class="radar" aria-hidden="true">
+        <svg viewBox="0 0 200 220">
+          <defs>
+            <clipPath id="radar-clip"><polygon points="100,10 190,60 190,160 100,210 10,160 10,60"></polygon></clipPath>
+            <linearGradient id="radar-fade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0"></stop>
+              <stop offset="1" stop-color="currentColor" stop-opacity="0.45"></stop>
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#radar-clip)">
+            <path class="sweep" d="M100 110 L200 110 A100 100 0 0 0 186.6 60 Z" fill="url(#radar-fade)"></path>
+          </g>
+          <polygon class="ring r3" points="100,10 190,60 190,160 100,210 10,160 10,60"></polygon>
+          <polygon class="ring r2" points="100,45 160,78 160,142 100,175 40,142 40,78"></polygon>
+          <polygon class="core" points="100,85 125,99 125,121 100,135 75,121 75,99"></polygon>
+        </svg>
+      </div>
+
+      <p class="lost-code mono">Error 404 · 3.4516° N, 76.5320° O</p>
+      <h1>Señal perdida</h1>
+      <p class="lost-text">
+        La ruta que buscas no responde. Puede que la página se haya movido o que el enlace tenga un error. Desde aquí puedes
+        retomar el rumbo.
+      </p>
+
+      <div class="lost-actions">
+        <button type="button" class="btn btn-primary" data-open-palette>
+          <Search size={18} aria-hidden="true" /> Buscar en el sitio
+        </button>
+        <a href="/" class="btn">Volver al inicio</a>
+      </div>
+
+      <nav aria-label="Secciones principales" class="lost-nav">
+        <ul role="list">
+          {links.map((l) => <li><a href={l.href} class="chip">{l.label}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lost {
+    position: relative;
+    display: grid;
+    min-height: calc(100svh - 74px);
+    align-items: center;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .lost-grid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .lost-inner {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding-block: 4rem;
+  }
+
+  .radar {
+    position: relative;
+    width: 140px;
+    height: 154px;
+    margin-bottom: 1rem;
+  }
+
+  .radar svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .ring {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 8;
+    opacity: 0.6;
+  }
+
+  .r2 {
+    animation: spin 18s linear infinite reverse;
+    transform-origin: 100px 110px;
+  }
+
+  .r3 {
+    animation: spin 30s linear infinite;
+    transform-origin: 100px 110px;
+  }
+
+  .core {
+    fill: var(--coral);
+    animation: blink 1.4s steps(2, jump-none) infinite;
+  }
+
+  .radar svg {
+    color: var(--signal);
+  }
+
+  .sweep {
+    transform-origin: 100px 110px;
+    animation: spin 3.2s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  .lost-code {
+    font-size: var(--text-xs);
+    color: var(--coral);
+  }
+
+  .lost h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .lost-text {
+    max-width: 52ch;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+  }
+
+  .lost-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+
+  .lost-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1.5rem;
+    padding: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .r2,
+    .r3,
+    .sweep,
+    .core {
+      animation: none;
+    }
+  }
+</style>

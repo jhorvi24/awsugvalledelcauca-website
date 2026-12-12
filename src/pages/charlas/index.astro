@@ -1,0 +1,664 @@
+---
+import { Eye, Search, Shuffle, X } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TalkCard from '../../components/content/TalkCard.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import BrandIcon from '../../components/ui/BrandIcon.astro';
+import { LEVEL_LABEL, publishedTalks, speakersById, talkUrl } from '../../lib/content';
+import { LINKS } from '../../lib/site';
+
+const [talks, speakers] = await Promise.all([publishedTalks(), speakersById()]);
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+const nameOf = (id: string) => speakers.get(id)?.data.name ?? id;
+const yearOf = (d: Date) => new Date(d.getTime() - 5 * 3600e3).getUTCFullYear();
+
+// Facetas construidas desde los datos reales
+const tagCount = new Map<string, number>();
+const speakerCount = new Map<string, number>();
+for (const t of talks) {
+  t.data.tags.forEach((tag) => tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1));
+  t.data.speakers.forEach((s) => speakerCount.set(s.id, (speakerCount.get(s.id) ?? 0) + 1));
+}
+const tags = [...tagCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const topTags = tags.slice(0, 12);
+const moreTags = tags.slice(12);
+const levels = [100, 200, 300, 400].filter((l) => talks.some((t) => t.data.level === l));
+const years = [...new Set(talks.map((t) => yearOf(t.data.date)))].sort((a, b) => b - a);
+const speakerList = [...speakerCount.entries()].map(([id, n]) => ({ id, name: nameOf(id), n })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const withVideo = talks.filter((t) => t.data.youtubeId).length;
+---
+
+<BaseLayout
+  title="Charlas"
+  description="Archivo de charlas del AWS User Group Valle del Cauca: serverless, IA generativa, redes, FinOps y más. Filtra por tema, nivel, año o speaker."
+>
+  <header class="page-head wrap">
+    <h1>Charlas</h1>
+    <p class="lead">
+      Grabamos todos nuestros encuentros para que no te pierdas nada. {talks.length} charlas de la comunidad, {withVideo} con video. Cada
+      una que veas suma XP a tu pasaporte.
+    </p>
+  </header>
+
+  <section class="wrap archive" aria-label="Archivo de charlas" data-archive>
+    <form class="toolbar glass" role="search" data-search-form>
+      <label class="search">
+        <Search size={18} aria-hidden="true" />
+        <span class="sr-only-focusable">Buscar charlas por título, tema o speaker</span>
+        <input type="search" name="q" placeholder="Buscar por título, tema o speaker…" autocomplete="off" data-q />
+      </label>
+      <button type="submit" class="sr-only-focusable">Buscar</button>
+      <div class="toolbar-actions">
+        <label class="switch">
+          <input type="checkbox" data-hide-seen />
+          <span class="switch-ui" aria-hidden="true"></span>
+          <span>Ocultar las que ya vi</span>
+        </label>
+        <button type="button" class="btn btn-sm" data-random>
+          <Shuffle size={16} aria-hidden="true" /> Charla al azar
+        </button>
+      </div>
+    </form>
+
+    <div class="facets">
+      <div class="facet" role="group" aria-labelledby="f-nivel">
+        <span id="f-nivel" class="facet-label">Nivel</span>
+        <ul role="list">
+          {
+            levels.map((l) => (
+              <li>
+                <a class="chip" href={`/charlas/?nivel=${l}`} data-filter="nivel" data-value={l}>
+                  <span class="level" data-level={l}>
+                    {l}
+                  </span>
+                  {LEVEL_LABEL[l]}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="facet" role="group" aria-labelledby="f-anio">
+        <span id="f-anio" class="facet-label">Año</span>
+        <ul role="list">
+          {
+            years.map((y) => (
+              <li>
+                <a class="chip" href={`/charlas/?anio=${y}`} data-filter="anio" data-value={y}>
+                  {y}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="facet facet-wide" role="group" aria-labelledby="f-tema">
+        <span id="f-tema" class="facet-label">Tema</span>
+        <ul role="list">
+          {
+            topTags.map(([tag, n]) => (
+              <li>
+                <a class="chip" href={`/charlas/?tag=${encodeURIComponent(tag)}`} data-filter="tag" data-value={tag}>
+                  {tag} <span class="chip-n mono">{n}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        {
+          moreTags.length > 0 && (
+            <details class="more">
+              <summary>Ver {moreTags.length} temas más</summary>
+              <ul role="list">
+                {moreTags.map(([tag, n]) => (
+                  <li>
+                    <a class="chip" href={`/charlas/?tag=${encodeURIComponent(tag)}`} data-filter="tag" data-value={tag}>
+                      {tag} <span class="chip-n mono">{n}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        }
+      </div>
+
+      {
+        speakerList.length > 0 && (
+          <details class="facet facet-wide more">
+            <summary>Filtrar por speaker</summary>
+            <ul role="list">
+              {speakerList.map((s) => (
+                <li>
+                  <a class="chip" href={`/charlas/?speaker=${s.id}`} data-filter="speaker" data-value={s.id}>
+                    {s.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      }
+    </div>
+
+    <div class="status">
+      <p class="count" aria-live="polite"><b class="mono" data-count>{talks.length}</b> <span data-count-label>charlas</span></p>
+      <button type="button" class="btn btn-ghost btn-sm" data-clear hidden>
+        <X size={16} aria-hidden="true" /> Limpiar filtros
+      </button>
+    </div>
+
+    <ul class="grid" role="list" data-grid>
+      {
+        talks.map((t) => {
+          const names = t.data.speakers.map((s) => nameOf(s.id));
+          const search = norm([t.data.title, t.data.summary, t.data.event ?? '', ...t.data.tags, ...names].join(' '));
+          return (
+            <li
+              class="cell"
+              data-id={t.id}
+              data-url={talkUrl(t)}
+              data-level={t.data.level}
+              data-year={yearOf(t.data.date)}
+              data-tags={t.data.tags.join('|')}
+              data-speakers={t.data.speakers.map((s) => s.id).join('|')}
+              data-search={search}
+              style={`view-transition-name:cell-${t.id}`}
+            >
+              <TalkCard talk={t} speakerNames={names} headingLevel="h2" />
+              <span class="seen hex" title="Ya la viste" hidden data-seen>
+                <Eye size={14} aria-hidden="true" />
+                <span class="sr-only-focusable">Ya la viste</span>
+              </span>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div data-empty hidden>
+      <EmptyState title="Ninguna charla coincide" text="Prueba con otro tema o nivel, o limpia los filtros. Si echas de menos un tema, propón la charla que te gustaría escuchar.">
+        <button type="button" class="btn btn-sm" data-clear>Limpiar filtros</button>
+        <a href="/comunidad/#proponer" class="btn btn-primary btn-sm">Proponer una charla</a>
+      </EmptyState>
+    </div>
+
+    <p class="more-yt">
+      ¿Quieres todo el archivo en video?
+      <a href={LINKS.youtube} class="link" target="_blank" rel="noopener noreferrer" data-award="follow_youtube">
+        <BrandIcon name="youtube" size={16} /> Suscríbete al canal de YouTube
+      </a>
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getPassport, onPassportChange } from '../../scripts/passport-store';
+
+  type Filters = { tag: string | null; nivel: string | null; anio: string | null; speaker: string | null; q: string };
+  const KEYS = ['tag', 'nivel', 'anio', 'speaker'] as const;
+  const HIDE_KEY = 'ugv:hideSeen';
+
+  const root = document.querySelector<HTMLElement>('[data-archive]');
+  if (root) {
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-grid] > .cell')];
+    const qInput = root.querySelector<HTMLInputElement>('[data-q]')!;
+    const hideSeen = root.querySelector<HTMLInputElement>('[data-hide-seen]')!;
+    const countEl = root.querySelector<HTMLElement>('[data-count]')!;
+    const countLabel = root.querySelector<HTMLElement>('[data-count-label]')!;
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+    const clearBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-clear]')];
+    const chips = [...root.querySelectorAll<HTMLAnchorElement>('[data-filter]')];
+
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '');
+
+    const params = new URLSearchParams(location.search);
+    const f: Filters = {
+      tag: params.get('tag'),
+      nivel: params.get('nivel'),
+      anio: params.get('anio'),
+      speaker: params.get('speaker'),
+      q: params.get('q') ?? '',
+    };
+    qInput.value = f.q;
+    try {
+      hideSeen.checked = localStorage.getItem(HIDE_KEY) === '1';
+    } catch {
+      /* sin almacenamiento */
+    }
+
+    const seenIds = () => new Set(getPassport().done.filter((d) => d.startsWith('watch_talk:')).map((d) => d.slice('watch_talk:'.length)));
+
+    const paintSeen = () => {
+      const seen = seenIds();
+      cells.forEach((c) => {
+        const isSeen = seen.has(c.dataset.id!);
+        c.classList.toggle('is-seen', isSeen);
+        c.querySelector<HTMLElement>('[data-seen]')!.hidden = !isSeen;
+      });
+    };
+
+    const syncUrl = () => {
+      const p = new URLSearchParams();
+      KEYS.forEach((k) => f[k] && p.set(k, f[k]!));
+      if (f.q) p.set('q', f.q);
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    };
+
+    const apply = () => {
+      const seen = seenIds();
+      const q = norm(f.q.trim());
+      let n = 0;
+      cells.forEach((c) => {
+        const ok =
+          (!f.tag || c.dataset.tags!.split('|').includes(f.tag)) &&
+          (!f.nivel || c.dataset.level === f.nivel) &&
+          (!f.anio || c.dataset.year === f.anio) &&
+          (!f.speaker || c.dataset.speakers!.split('|').includes(f.speaker)) &&
+          (!q || q.split(/\s+/).every((tok) => c.dataset.search!.includes(tok))) &&
+          !(hideSeen.checked && seen.has(c.dataset.id!));
+        c.hidden = !ok;
+        if (ok) n++;
+      });
+      countEl.textContent = String(n);
+      countLabel.textContent = n === 1 ? 'charla' : 'charlas';
+      empty.hidden = n > 0;
+      const active = KEYS.some((k) => f[k]) || !!f.q || hideSeen.checked;
+      clearBtns.forEach((b) => {
+        if (!b.closest('[data-empty]')) b.hidden = !active;
+      });
+      chips.forEach((ch) => {
+        const on = f[ch.dataset.filter as (typeof KEYS)[number]] === ch.dataset.value;
+        if (on) ch.setAttribute('aria-current', 'true');
+        else ch.removeAttribute('aria-current');
+      });
+      // Abre el <details> si el filtro activo está dentro
+      root.querySelectorAll('details').forEach((d) => {
+        if (d.querySelector('[aria-current="true"]')) d.open = true;
+      });
+    };
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const transition = (fn: () => void) => {
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+      if (doc.startViewTransition && !reduced) doc.startViewTransition(fn);
+      else fn();
+    };
+
+    chips.forEach((ch) =>
+      ch.addEventListener('click', (e) => {
+        e.preventDefault();
+        const key = ch.dataset.filter as (typeof KEYS)[number];
+        f[key] = f[key] === ch.dataset.value ? null : ch.dataset.value!;
+        syncUrl();
+        transition(apply);
+      }),
+    );
+
+    let t = 0;
+    qInput.addEventListener('input', () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => {
+        f.q = qInput.value;
+        syncUrl();
+        apply();
+      }, 120);
+    });
+    root.querySelector('[data-search-form]')!.addEventListener('submit', (e) => e.preventDefault());
+
+    hideSeen.addEventListener('change', () => {
+      try {
+        localStorage.setItem(HIDE_KEY, hideSeen.checked ? '1' : '0');
+      } catch {
+        /* sin almacenamiento */
+      }
+      transition(apply);
+    });
+
+    clearBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        KEYS.forEach((k) => (f[k] = null));
+        f.q = '';
+        qInput.value = '';
+        hideSeen.checked = false;
+        try {
+          localStorage.setItem(HIDE_KEY, '0');
+        } catch {
+          /* sin almacenamiento */
+        }
+        syncUrl();
+        transition(apply);
+        qInput.focus();
+      }),
+    );
+
+    root.querySelector('[data-random]')!.addEventListener('click', () => {
+      const pool = cells.filter((c) => !c.hidden);
+      const list = pool.length ? pool : cells;
+      const pick = list[Math.floor(Math.random() * list.length)];
+      if (pick) location.href = pick.dataset.url!;
+    });
+
+    paintSeen();
+    apply();
+    onPassportChange(() => {
+      paintSeen();
+      apply();
+    });
+  }
+</script>
+
+<style>
+  .page-head {
+    padding-block: clamp(3rem, 7vw, 5.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .page-head h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    margin-top: 1rem;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+    max-width: 58ch;
+  }
+
+  .toolbar {
+    position: sticky;
+    top: calc(var(--nav-h) + 18px);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 10px 10px 10px 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 260px;
+    min-height: 44px;
+    color: var(--text-muted);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-base);
+  }
+
+  .search:focus-within {
+    color: var(--accent);
+  }
+
+  .toolbar:focus-within {
+    border-color: var(--accent);
+  }
+
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .switch-ui {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-strong);
+    transition: background-color var(--dur-state);
+  }
+
+  .switch-ui::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition:
+      transform var(--dur-state) var(--ease-spring),
+      background-color var(--dur-state);
+  }
+
+  .switch input:checked + .switch-ui {
+    background: color-mix(in oklab, var(--cane) 30%, var(--bg-sunken));
+    border-color: var(--cane);
+  }
+
+  .switch input:checked + .switch-ui::after {
+    transform: translateX(16px);
+    background: var(--cane);
+  }
+
+  .switch input:focus-visible + .switch-ui {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .facets {
+    display: grid;
+    gap: 14px 32px;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .facets {
+      grid-template-columns: auto 1fr;
+    }
+
+    .facet-wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .facet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .facet-label,
+  .more summary {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .facet-label {
+    min-width: 3.5rem;
+  }
+
+  .facet ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .facet .chip {
+    min-height: 32px;
+    cursor: pointer;
+  }
+
+  .facet .chip .level {
+    color: var(--lv);
+  }
+
+  .facet .chip[aria-current='true'] .level,
+  .facet .chip[aria-current='true'] .chip-n {
+    color: inherit;
+  }
+
+  .chip-n {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+
+  .more {
+    display: block;
+  }
+
+  .more summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more summary::before {
+    content: '+';
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 20px;
+    margin-right: 8px;
+    background: var(--bg-sunken);
+    color: var(--signal);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  .more[open] summary::before {
+    content: '–';
+  }
+
+  .more summary:hover {
+    color: var(--text);
+  }
+
+  .more ul {
+    margin-top: 8px;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-block: 1.75rem 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .count {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .count b {
+    color: var(--text);
+    font-size: var(--text-xl);
+    margin-right: 4px;
+  }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+  }
+
+  @media (min-width: 640px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1040px) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .cell {
+    position: relative;
+  }
+
+  .seen {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 34px;
+    background: var(--cane);
+    color: #070a12;
+    pointer-events: none;
+  }
+
+  .cell.is-seen :global(.talk-media img) {
+    filter: saturate(0.55) brightness(0.85);
+  }
+
+  .more-yt {
+    margin-top: 2.5rem;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .more-yt .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @media (max-width: 640px) {
+    .toolbar {
+      position: static;
+    }
+  }
+</style>

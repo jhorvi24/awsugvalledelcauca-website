@@ -1,0 +1,190 @@
+/* Toasts de XP, subida de nivel, confeti y modo salsa */
+#xp-toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 150;
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  pointer-events: none;
+}
+
+.xp-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 16px 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.6);
+  font-size: var(--text-sm);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 380ms var(--ease-spring);
+}
+
+.xp-toast.in {
+  opacity: 1;
+  transform: none;
+}
+
+.xp-toast b.mono {
+  color: var(--cane);
+  font-size: var(--text-base);
+}
+
+.xp-toast span {
+  display: grid;
+  gap: 2px;
+}
+
+.xp-toast small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.xp-toast.tone-cane {
+  border-color: color-mix(in oklab, var(--cane) 45%, transparent);
+}
+
+.xp-toast.tone-lilac {
+  border-color: color-mix(in oklab, var(--lilac) 55%, transparent);
+}
+
+.xp-toast-hex {
+  display: grid !important;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 42px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--bg);
+  background: var(--lilac);
+}
+
+[data-tone='cane'] {
+  --tone: var(--cane);
+}
+
+[data-tone='signal'] {
+  --tone: var(--signal);
+}
+
+[data-tone='accent'] {
+  --tone: var(--accent);
+}
+
+[data-tone='lilac'] {
+  --tone: var(--lilac);
+}
+
+[data-tone='coral'] {
+  --tone: var(--coral);
+}
+
+.xp-toast-hex[data-tone] {
+  background: var(--tone);
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.levelup {
+  position: fixed;
+  inset: 0;
+  z-index: 155;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.levelup.in {
+  opacity: 1;
+}
+
+.levelup-card {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 28px 40px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transform: scale(0.85);
+  transition: transform 500ms var(--ease-spring);
+  box-shadow: var(--glow-accent);
+}
+
+.levelup.in .levelup-card {
+  transform: none;
+}
+
+.levelup-kicker {
+  font-size: 12px;
+  color: var(--cane);
+}
+
+.levelup-card strong {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+}
+
+.levelup-card span:last-child {
+  color: var(--text-muted);
+}
+
+/* Modo salsa (código Konami): todo baila un poquito */
+.salsa-mode .spot,
+.salsa-mode .btn,
+.salsa-mode .chip {
+  animation: salsa 0.5s ease-in-out infinite alternate;
+}
+
+.salsa-mode .spot:nth-child(2n) {
+  animation-delay: 0.25s;
+}
+
+@keyframes salsa {
+  from {
+    transform: rotate(-1.2deg) translateY(0);
+  }
+  to {
+    transform: rotate(1.2deg) translateY(-3px);
+  }
+}
+
+.salsa-banner {
+  position: fixed;
+  left: 50%;
+  top: 90px;
+  z-index: 140;
+  translate: -50% 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 40px -10px var(--coral);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salsa-mode .spot,
+  .salsa-mode .btn,
+  .salsa-mode .chip {
+    animation: none;
+  }
+}

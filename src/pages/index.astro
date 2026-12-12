@@ -1,0 +1,821 @@
+---
+import { ArrowUpRight, Award, BookOpen, Mic, Route, Users } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TalkCard from '../components/content/TalkCard.astro';
+import EventCard from '../components/content/EventCard.astro';
+import EmptyState from '../components/ui/EmptyState.astro';
+import BrandIcon from '../components/ui/BrandIcon.astro';
+import DailyQuiz from '../components/game/DailyQuiz.astro';
+import PassportTeaser from '../components/game/PassportTeaser.astro';
+import { allCourses, publishedTalks, roadmap, speakersById, talkUrl, TRACK_TOKEN } from '../lib/content';
+import { splitEvents } from '../lib/events';
+import { LINKS, SITE } from '../lib/site';
+
+const [talks, speakers, courses] = await Promise.all([publishedTalks(), speakersById(), allCourses()]);
+const { next, upcoming } = splitEvents();
+const tracks = roadmap();
+const nameOf = (ids: { id: string }[]) => ids.map((s) => speakers.get(s.id)?.data.name).filter(Boolean) as string[];
+
+const latest = talks[0];
+const more = talks.slice(1, 5);
+const lastEvent = talks.find((t) => t.data.event);
+const speakerCount = new Set(talks.flatMap((t) => t.data.speakers.map((s) => s.id))).size;
+
+const stats = [
+  { n: talks.length, label: 'charlas grabadas', href: '/charlas/' },
+  { n: speakerCount, label: 'speakers en escena', href: '/charlas/' },
+  { n: courses.length, label: 'cursos curados', href: '/cursos/' },
+  { n: tracks.reduce((a, t) => a + t.nodes.length, 0), label: 'hitos de roadmap', href: '/roadmap/' },
+].filter((s) => s.n > 0);
+
+const pillars = [
+  { icon: BookOpen, title: 'Aprendizaje continuo', text: 'Talleres, charlas y hands-on labs sobre servicios AWS, arquitectura cloud y mejores prácticas.', href: '/charlas/', cta: 'Ver charlas' },
+  { icon: Users, title: 'Networking', text: 'Conecta con profesionales de la industria, comparte experiencias y crece profesionalmente.', href: '/comunidad/', cta: 'Entrar a la comunidad' },
+  { icon: Mic, title: 'Innovación regional', text: 'Impulsamos la adopción de tecnologías cloud en el Valle del Cauca y el suroccidente colombiano.', href: '/eventos/', cta: 'Ver eventos' },
+  { icon: Award, title: 'Certificaciones', text: 'Grupos de estudio y recursos para prepararte para certificaciones AWS.', href: '/roadmap/', cta: 'Abrir el roadmap' },
+];
+
+const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
+---
+
+<BaseLayout description={SITE.description}>
+  <!-- HERO: red viva del Valle del Cauca -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-grid grid-bg" aria-hidden="true"></div>
+    <canvas class="hero-canvas" data-network aria-hidden="true"></canvas>
+    <div class="wrap hero-inner">
+      <p class="hero-place mono">AWS User Group · Cali, Valle del Cauca, Colombia</p>
+      <h1 id="hero-title" class="hero-title">
+        <span class="sr-only-focusable">AWS User Group Valle del Cauca: </span>
+        {
+          h1Words.map((w, i) => (
+            <span class="kw" style={`--i:${i}`}>
+              <span>{w}</span>
+            </span>
+          ))
+        }
+      </h1>
+      <p class="hero-sub">
+        Somos la comunidad de entusiastas de Amazon Web Services en el Valle del Cauca, Colombia. Compartimos conocimiento,
+        experiencias y pasión por la nube.
+      </p>
+      <div class="hero-cta">
+        <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+          <BrandIcon name="meetup" size={18} /> Únete en Meetup
+        </a>
+        <a href="#reto" class="btn">Juega el reto de hoy</a>
+      </div>
+      <p class="hero-hint mono" aria-hidden="true"><span data-ping-hint>Haz clic en la red para enviar paquetes entre ciudades</span></p>
+    </div>
+
+    <div class="wrap telemetry-wrap">
+      <dl class="telemetry glass">
+        {
+          stats.map((s) => (
+            <div class="tm tm-link">
+              <dt>{s.label}</dt>
+              <dd class="mono">
+                <a href={s.href} data-count={s.n} aria-label={`${s.n} ${s.label}`}>
+                  {s.n}
+                </a>
+              </dd>
+            </div>
+          ))
+        }
+        <div class="tm tm-next">
+          <dt>Próximo encuentro</dt>
+          <dd class="mono">
+            {next ? <a href="/eventos/">{next.mesCorto} {next.dia} · {next.hora}</a> : <a href="/eventos/">En preparación</a>}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- PILARES -->
+  <section class="section wrap" aria-labelledby="pilares">
+    <div class="section-head">
+      <h2 id="pilares">Desde el Valle del Cauca para el mundo</h2>
+      <p>Somos una comunidad vibrante que conecta profesionales, estudiantes y entusiastas de la tecnología cloud en la región más alegre de Colombia.</p>
+    </div>
+    <ul class="pillars" role="list">
+      {
+        pillars.map((p) => (
+          <li class="pillar panel spot reveal">
+            <span class="pillar-icon hex">
+              <p.icon size={22} aria-hidden="true" />
+            </span>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+            <a href={p.href} class="pillar-link">
+              {p.cta}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- EVENTOS -->
+  <section class="section section-tint" aria-labelledby="eventos">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="eventos">Próximos encuentros</h2>
+        <p>Nos reunimos regularmente para compartir conocimiento sobre AWS. Todos los eventos son gratuitos y abiertos a la comunidad.</p>
+      </div>
+      {
+        next ? (
+          <div class="events-row">
+            <EventCard event={next} featured />
+            {upcoming.slice(1, 3).map((e) => <EventCard event={e} />)}
+          </div>
+        ) : (
+          <EmptyState
+            title="Estamos preparando el próximo encuentro"
+            text="Todavía no hay una fecha publicada. Únete al grupo en Meetup y te llega la invitación apenas salga, o propón la charla que te gustaría dar o escuchar."
+          >
+            <a href={LINKS.meetup} class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+              <BrandIcon name="meetup" size={16} /> Avísame en Meetup
+            </a>
+            <a href="/comunidad/#proponer" class="btn btn-sm">
+              Proponer una charla
+            </a>
+          </EmptyState>
+        )
+      }
+      {
+        !next && lastEvent && (
+          <p class="last-event">
+            Último encuentro: <a class="link" href={talkUrl(lastEvent)}>{lastEvent.data.event}</a>
+          </p>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- CHARLAS -->
+  {
+    latest && (
+      <section class="section wrap" aria-labelledby="charlas">
+        <div class="section-head">
+          <h2 id="charlas">Lo último en el escenario</h2>
+          <p>Grabamos todos nuestros encuentros para que no te pierdas nada. Cada charla vista suma XP a tu pasaporte.</p>
+        </div>
+        <div class="talks-layout">
+          <div class="reveal">
+            <TalkCard talk={latest} size="lg" speakerNames={nameOf(latest.data.speakers)} />
+          </div>
+          <div class="talks-more">
+            {more.map((t) => (
+              <div class="reveal">
+                <TalkCard talk={t} size="row" speakerNames={nameOf(t.data.speakers)} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="section-foot">
+          <a href="/charlas/" class="btn">
+            Explorar las {talks.length} charlas
+          </a>
+          <a href={LINKS.youtube} class="btn btn-ghost" target="_blank" rel="noopener noreferrer" data-award="follow_youtube">
+            <BrandIcon name="youtube" size={18} /> Suscríbete al canal
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- RETO + PASAPORTE -->
+  <section id="reto" class="section section-tint" aria-label="Reto del día y Pasaporte Cloud">
+    <div class="wrap play-grid">
+      <DailyQuiz compact />
+      <PassportTeaser />
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  {
+    tracks.length > 0 && (
+      <section class="section wrap" aria-labelledby="roadmap">
+        <div class="section-head">
+          <h2 id="roadmap">Tu ruta en AWS, hito por hito</h2>
+          <p>De tu primera cuenta a una certificación Professional. Marca cada hito que completes y mira cómo se enciende tu mapa.</p>
+        </div>
+        <ol class="tracks" role="list">
+          {tracks.map((t) => (
+            <li class="track reveal" style={`--tc:${TRACK_TOKEN[t.color]}`}>
+              <a href={`/roadmap/#${t.id}`} class="track-link">
+                <span class="track-name">{t.title}</span>
+                <span class="track-tag">{t.tagline}</span>
+              </a>
+              <svg class="track-nodes" viewBox={`0 0 ${t.nodes.length * 48 - 20} 32`} width={t.nodes.length * 48 - 20} height="32" aria-hidden="true">
+                <line x1="14" y1="16" x2={t.nodes.length * 48 - 34} y2="16" class="tn-line" />
+                {t.nodes.map((n, i) => (
+                  <polygon
+                    class="tn"
+                    data-roadmap-dot={n.id}
+                    style={`--d:${i}`}
+                    points={[0, 1, 2, 3, 4, 5]
+                      .map((k) => {
+                        const a = -Math.PI / 2 + (k * Math.PI) / 3;
+                        return `${(14 + i * 48 + 12 * Math.cos(a)).toFixed(1)},${(16 + 12 * Math.sin(a)).toFixed(1)}`;
+                      })
+                      .join(' ')}
+                  />
+                ))}
+              </svg>
+            </li>
+          ))}
+        </ol>
+        <div class="section-foot">
+          <a href="/roadmap/" class="btn">
+            <Route size={18} aria-hidden="true" /> Abrir el roadmap interactivo
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- COMUNIDAD -->
+  <section class="section" aria-labelledby="comunidad">
+    <div class="wrap valle">
+      <div class="valle-copy">
+        <h2 id="comunidad">Desde el corazón del Valle del Cauca</h2>
+        <p>Cali, la sucursal del cielo. Tierra de salsa, diversidad y ahora también de innovación cloud.</p>
+        <div class="hero-cta">
+          <a href="/comunidad/" class="btn btn-primary">Entrar a la comunidad</a>
+          <a href="/comunidad/#proponer" class="btn">Proponer una charla</a>
+        </div>
+      </div>
+      <ul class="socials" role="list">
+        <li>
+          <a href={LINKS.meetup} class="social panel spot" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+            <BrandIcon name="meetup" size={28} />
+            <span><b>Meetup</b> Regístrate a nuestros eventos</span>
+          </a>
+        </li>
+        <li>
+          <a href={LINKS.youtube} class="social panel spot" target="_blank" rel="noopener noreferrer" data-award="follow_youtube">
+            <BrandIcon name="youtube" size={28} />
+            <span><b>YouTube</b> Mira nuestras grabaciones</span>
+          </a>
+        </li>
+        <li>
+          <a href={LINKS.linkedin} class="social panel spot" target="_blank" rel="noopener noreferrer" data-award="follow_linkedin">
+            <BrandIcon name="linkedin" size={28} />
+            <span><b>LinkedIn</b> Networking profesional</span>
+          </a>
+        </li>
+        <li>
+          <a href={LINKS.instagram} class="social panel spot" target="_blank" rel="noopener noreferrer" data-award="follow_instagram">
+            <BrandIcon name="instagram" size={28} />
+            <span><b>Instagram</b> Fotos y stories de eventos</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { mountNetwork } from '../scripts/hero-network';
+  import { getPassport, onPassportChange } from '../scripts/passport-store';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-network]');
+  const hint = document.querySelector<HTMLElement>('[data-ping-hint]');
+  if (canvas) {
+    mountNetwork(canvas, (n) => {
+      if (hint) hint.textContent = n < 10 ? `Paquetes enviados: ${n}. Llega a 10.` : `Paquetes enviados: ${n}. La red del Valle te responde.`;
+    });
+  }
+
+  // Ilumina en el teaser del roadmap los hitos que ya completaste
+  const paintRoadmap = () => {
+    const done = new Set(getPassport().roadmap);
+    document.querySelectorAll<HTMLElement>('[data-roadmap-dot]').forEach((el) => el.classList.toggle('on', done.has(el.dataset.roadmapDot!)));
+  };
+  paintRoadmap();
+  onPassportChange(paintRoadmap);
+
+  // Contadores de telemetría: solo animan números reales que ya están en el HTML
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const target = Number(el.dataset.count);
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const p = Math.min(1, (t - t0) / 1400);
+        el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: calc(100svh - 74px);
+    display: grid;
+    grid-template-rows: 1fr auto;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    right: -10%;
+    top: 10%;
+    width: 70vmax;
+    height: 70vmax;
+    background:
+      radial-gradient(closest-side, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+      radial-gradient(closest-side at 30% 70%, color-mix(in oklab, var(--signal) 12%, transparent), transparent 70%);
+    filter: blur(20px);
+    animation: aurora 26s ease-in-out infinite alternate;
+  }
+
+  @keyframes aurora {
+    to {
+      transform: translate(-8%, 6%) rotate(12deg) scale(1.08);
+    }
+  }
+
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+  }
+
+  .hero-inner {
+    position: relative;
+    align-self: center;
+    padding-block: clamp(3rem, 8vh, 6rem) 2rem;
+    pointer-events: none;
+  }
+
+  .hero-inner > * {
+    pointer-events: auto;
+    max-width: 44rem;
+  }
+
+  .hero-place {
+    font-size: var(--text-xs);
+    color: var(--signal);
+    margin-bottom: 1.25rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.6rem, 1rem + 7.2vw, 6.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+    max-width: 11.5ch !important;
+  }
+
+  .kw {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-right: 0.22em;
+    vertical-align: top;
+  }
+
+  .kw > span {
+    display: inline-block;
+    font-variation-settings: 'wght' 700;
+    transition: font-variation-settings 500ms var(--ease-out), color 300ms;
+    animation: kw-in 900ms var(--ease-out) both;
+    animation-delay: calc(120ms + var(--i) * 90ms);
+  }
+
+  .kw:hover > span {
+    font-variation-settings: 'wght' 300;
+    color: var(--accent);
+  }
+
+  .kw:nth-child(4) > span,
+  .kw:nth-child(7) > span {
+    color: var(--accent);
+  }
+
+  @keyframes kw-in {
+    from {
+      transform: translateY(105%);
+      font-variation-settings: 'wght' 200;
+    }
+  }
+
+  .hero-sub {
+    margin-top: 1.5rem;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+    max-width: 50ch !important;
+    animation: fade-up 800ms var(--ease-out) 700ms both;
+  }
+
+  .hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2rem;
+  }
+
+  .hero .hero-cta {
+    animation: fade-up 800ms var(--ease-out) 850ms both;
+  }
+
+  .hero-hint {
+    margin-top: 2.25rem;
+    font-size: 12px;
+    color: var(--text-muted);
+    animation: fade-up 800ms var(--ease-out) 1100ms both;
+  }
+
+  .hero-hint::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 9px;
+    margin-right: 8px;
+    background: var(--cane);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  .telemetry-wrap {
+    padding-bottom: 24px;
+  }
+
+  .telemetry {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin: 0;
+    animation: fade-up 800ms var(--ease-out) 1000ms both;
+  }
+
+  @media (min-width: 900px) {
+    .telemetry {
+      grid-template-columns: repeat(5, 1fr);
+    }
+  }
+
+  .tm {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: background-color var(--dur-state);
+  }
+
+  .tm-link {
+    position: relative;
+  }
+
+  .tm-link a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tm-link:hover {
+    background: var(--bg-sunken);
+  }
+
+  .tm-link:has(a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .tm-link a:focus-visible {
+    outline: none;
+  }
+
+  .tm dt {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .tm dd {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .tm-next dd {
+    font-size: var(--text-lg);
+    padding-top: 0.45em;
+    color: var(--accent);
+  }
+
+  .tm-next a:hover {
+    text-decoration: underline;
+  }
+
+  /* Pilares */
+  .pillars {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+  }
+
+  @media (min-width: 720px) {
+    .pillars {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .pillars {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .pillar:nth-child(even) {
+      margin-top: 2.5rem;
+    }
+  }
+
+  .pillar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+  }
+
+  .pillar-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 54px;
+    background: var(--bg-sunken);
+    color: var(--accent);
+  }
+
+  .pillar h3 {
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .pillar p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .pillar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+    color: var(--signal);
+    font-weight: 600;
+    font-size: var(--text-sm);
+  }
+
+  .pillar-link :global(svg) {
+    transition: transform var(--dur-state) var(--ease-out);
+  }
+
+  .pillar:hover .pillar-link :global(svg) {
+    transform: translate(3px, -3px);
+  }
+
+  .section-tint {
+    background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--bg-elevated) 70%, transparent) 20%, color-mix(in oklab, var(--bg-elevated) 70%, transparent) 80%, transparent);
+  }
+
+  .events-row {
+    display: grid;
+    gap: 14px;
+  }
+
+  .last-event {
+    margin-top: 1.25rem;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Charlas */
+  .talks-layout {
+    display: grid;
+    gap: 16px;
+  }
+
+  .talks-more {
+    display: grid;
+    gap: 16px;
+  }
+
+
+  @media (min-width: 1100px) {
+    .talks-layout {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+
+  .section-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2rem;
+  }
+
+  /* Reto + pasaporte */
+  .play-grid {
+    display: grid;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 1000px) {
+    .play-grid {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+
+  /* Roadmap teaser */
+  .tracks {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .track {
+    display: grid;
+    gap: 10px 24px;
+    align-items: center;
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (min-width: 820px) {
+    .track {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  .track-link {
+    display: grid;
+    gap: 2px;
+  }
+
+  .track-name {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    transition: color var(--dur-state);
+  }
+
+  .track-link:hover .track-name {
+    color: var(--tc);
+  }
+
+  .track-tag {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .track-nodes {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  .tn-line {
+    stroke: color-mix(in oklab, var(--tc) 35%, transparent);
+    stroke-width: 2;
+  }
+
+  .tn {
+    fill: color-mix(in oklab, var(--tc) 14%, var(--bg));
+    stroke: var(--tc);
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      fill var(--dur-state),
+      transform var(--dur-state) var(--ease-spring);
+  }
+
+  .tn:global(.on) {
+    fill: var(--tc);
+    filter: drop-shadow(0 0 5px var(--tc));
+  }
+
+  .track:hover .tn {
+    animation: node-pop 600ms var(--ease-spring) both;
+    animation-delay: calc(var(--d) * 50ms);
+  }
+
+  @keyframes node-pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
+
+  /* Comunidad */
+  .valle {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+  }
+
+  @media (min-width: 960px) {
+    .valle {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .valle-copy h2 {
+    font-size: var(--text-4xl);
+    font-weight: 600;
+  }
+
+  .valle-copy p {
+    margin-top: 1rem;
+    font-size: var(--text-xl);
+    color: var(--text-muted);
+    max-width: 40ch;
+  }
+
+  .socials {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+  }
+
+  @media (min-width: 560px) {
+    .socials {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .social {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 18px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .social span {
+    display: grid;
+  }
+
+  .social b {
+    color: var(--text);
+    font-size: var(--text-base);
+  }
+
+  .social :global(svg) {
+    flex: none;
+    color: var(--text);
+    transition: transform var(--dur-state) var(--ease-spring);
+  }
+
+  .social:hover :global(svg) {
+    transform: scale(1.15) rotate(-6deg);
+    color: var(--accent);
+  }
+
+  @media (max-width: 899px) {
+    .hero-inner {
+      padding-top: 350px;
+    }
+
+    .tm-next {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero::before {
+      animation: none;
+    }
+  }
+</style>

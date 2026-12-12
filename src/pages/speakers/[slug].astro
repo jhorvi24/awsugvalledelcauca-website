@@ -1,0 +1,194 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import { ArrowLeft, Globe } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TalkCard from '../../components/content/TalkCard.astro';
+import BrandIcon from '../../components/ui/BrandIcon.astro';
+import { publishedTalks, type Speaker, type Talk } from '../../lib/content';
+import { SITE } from '../../lib/site';
+
+/** Solo se genera perfil para quienes dieron consentimiento explícito (consentPublish: true). */
+export const getStaticPaths = (async () => {
+  const [speakers, talks] = await Promise.all([getCollection('speakers', ({ data }) => data.consentPublish === true), publishedTalks()]);
+  return speakers.map((speaker) => ({
+    params: { slug: speaker.id },
+    props: { speaker, talks: talks.filter((t) => t.data.speakers.some((r) => r.id === speaker.id)) },
+  }));
+}) satisfies GetStaticPaths;
+
+type Props = { speaker: Speaker; talks: Talk[] };
+const { speaker, talks } = Astro.props as Props;
+const { data } = speaker;
+const links = data.links ?? {};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: data.name,
+  ...(data.role ? { jobTitle: data.role } : {}),
+  ...(data.company ? { worksFor: { '@type': 'Organization', name: data.company } } : {}),
+  ...(data.bio ? { description: data.bio } : {}),
+  url: new URL(`/speakers/${speaker.id}/`, SITE.url).href,
+  sameAs: Object.values(links).filter(Boolean),
+};
+---
+
+<BaseLayout title={data.name} description={data.bio ?? `Charlas de ${data.name} en el AWS User Group Valle del Cauca.`} jsonLd={jsonLd}>
+  <article class="wrap profile">
+    <a href="/speakers/" class="back"><ArrowLeft size={16} aria-hidden="true" /> Todos los speakers</a>
+    <header class="head">
+      {
+        data.avatar ? (
+          <img src={data.avatar} alt="" width="120" height="135" class="avatar hex" />
+        ) : (
+          <span class="avatar hex" aria-hidden="true">
+            {data.name
+              .split(' ')
+              .slice(0, 2)
+              .map((w) => w[0])
+              .join('')}
+          </span>
+        )
+      }
+      <div>
+        <h1>{data.name}</h1>
+        {(data.role || data.company) && <p class="role">{[data.role, data.company].filter(Boolean).join(', ')}</p>}
+        {data.bio && <p class="bio">{data.bio}</p>}
+        <ul class="links" role="list">
+          {
+            links.linkedin && (
+              <li>
+                <a href={links.linkedin} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="linkedin" size={16} /> LinkedIn
+                </a>
+              </li>
+            )
+          }
+          {
+            links.github && (
+              <li>
+                <a href={links.github} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="github" size={16} /> GitHub
+                </a>
+              </li>
+            )
+          }
+          {
+            links.web && (
+              <li>
+                <a href={links.web} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                  <Globe size={16} aria-hidden="true" /> Sitio web
+                </a>
+              </li>
+            )
+          }
+        </ul>
+      </div>
+    </header>
+
+    <section aria-labelledby="talks-title" class="talks">
+      <h2 id="talks-title">Sus charlas</h2>
+      <ul role="list" class="grid">
+        {
+          talks.map((t) => (
+            <li>
+              <TalkCard talk={t} speakerNames={[data.name]} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .profile {
+    padding-top: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .back:hover {
+    color: var(--signal);
+  }
+
+  .head {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 720px) {
+    .head {
+      grid-template-columns: auto 1fr;
+      gap: 2.5rem;
+    }
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 120px;
+    height: 135px;
+    object-fit: cover;
+    background: var(--signal);
+    color: var(--bg);
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    font-weight: 700;
+  }
+
+  h1 {
+    font-size: var(--text-4xl);
+    font-weight: 700;
+  }
+
+  .role {
+    margin-top: 6px;
+    color: var(--signal);
+  }
+
+  .bio {
+    margin-top: 1rem;
+    color: var(--text-muted);
+    max-width: 62ch;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1.25rem;
+    padding: 0;
+  }
+
+  .talks {
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .talks h2 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+  }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+  }
+
+  @media (min-width: 720px) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,403 @@
+---
+import { Image } from 'astro:assets';
+import { Menu, Moon, Search, Sun, X } from '@lucide/astro';
+import logo from '../../assets/brand/logo.png';
+import { NAV, LINKS } from '../../lib/site';
+import BrandIcon from '../ui/BrandIcon.astro';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+
+<header class="nav-shell" data-nav>
+  <nav class="nav glass wrap" aria-label="Principal">
+    <a href="/" class="brand" aria-label="AWS User Group Valle del Cauca, inicio" data-logo>
+      <Image src={logo} alt="" width={40} height={46} class="brand-logo" loading="eager" />
+      <span class="brand-text">
+        <span class="brand-top">AWS User Group</span>
+        <span class="brand-bottom">Valle del Cauca</span>
+      </span>
+    </a>
+
+    <ul class="nav-links" role="list">
+      {
+        NAV.map((item) => (
+          <li>
+            <a href={item.href} class="nav-link" aria-current={isActive(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="nav-tools">
+      <button type="button" class="tool search-btn" data-open-palette aria-label="Buscar (atajo: Control o Comando + K)">
+        <Search size={17} aria-hidden="true" />
+        <span class="search-label">Buscar</span>
+        <kbd class="mono">⌘K</kbd>
+      </button>
+
+      <a href="/pasaporte/" class="hud" data-hud aria-label="Tu Pasaporte Cloud: nivel y XP">
+        <svg class="hud-ring" viewBox="0 0 36 36" aria-hidden="true">
+          <polygon class="hud-track" points="18,2 32,10 32,26 18,34 4,26 4,10"></polygon>
+          <polygon class="hud-fill" points="18,2 32,10 32,26 18,34 4,26 4,10" pathLength="100" data-hud-fill></polygon>
+          <text x="18" y="22" text-anchor="middle" class="hud-lv" data-hud-level>1</text>
+        </svg>
+        <span class="hud-text">
+          <span class="hud-name" data-hud-name>Semilla de caña</span>
+          <span class="hud-xp mono"><span data-hud-xp>0</span> XP</span>
+        </span>
+      </a>
+
+      <button type="button" class="tool theme-btn" data-theme-toggle aria-label="Cambiar entre tema claro y oscuro">
+        <Sun size={18} class="i-sun" aria-hidden="true" />
+        <Moon size={18} class="i-moon" aria-hidden="true" />
+      </button>
+
+      <button type="button" class="tool menu-btn" data-menu-open aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+        <Menu size={20} aria-hidden="true" />
+      </button>
+    </div>
+  </nav>
+
+  <div id="mobile-menu" class="mobile-menu" data-menu hidden>
+    <div class="mobile-inner wrap">
+      <button type="button" class="tool menu-close" data-menu-close aria-label="Cerrar menú">
+        <X size={22} aria-hidden="true" />
+      </button>
+      <ul role="list">
+        <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
+        {
+          NAV.map((item, i) => (
+            <li style={`--i:${i + 1}`}>
+              <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li style="--i:7"><a href="/pasaporte/">Mi pasaporte</a></li>
+      </ul>
+      <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+        <BrandIcon name="meetup" size={18} /> Únete en Meetup
+      </a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav-shell {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding-top: 10px;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: var(--nav-h);
+    padding: 0 10px 0 12px;
+    border-radius: 18px;
+    transition:
+      box-shadow var(--dur-state) var(--ease-out),
+      border-color var(--dur-state);
+  }
+
+  :global([data-scrolled]) .nav {
+    box-shadow: 0 12px 40px -20px rgb(0 0 0 / 0.6);
+    border-color: var(--border-strong);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    border-radius: 10px;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: auto;
+    transition: transform var(--dur-page) var(--ease-spring);
+  }
+
+  .brand:hover .brand-logo {
+    transform: rotate(-8deg) scale(1.06);
+  }
+
+  .brand-text {
+    display: grid;
+    line-height: 1.05;
+  }
+
+  .brand-top {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+  }
+
+  .brand-bottom {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nav-links {
+    display: none;
+    gap: 2px;
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .nav-link {
+    position: relative;
+    display: block;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-muted);
+    transition:
+      color var(--dur-state),
+      background-color var(--dur-state);
+  }
+
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--bg-sunken);
+  }
+
+  .nav-link[aria-current='page'] {
+    color: var(--text);
+  }
+
+  .nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 6px;
+    height: 6px;
+    translate: -50% 0;
+    background: var(--accent);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  .nav-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .tool {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-state),
+      background-color var(--dur-state),
+      border-color var(--dur-state);
+  }
+
+  .tool:hover {
+    color: var(--text);
+    background: var(--bg-sunken);
+    border-color: var(--border);
+  }
+
+  .search-btn {
+    display: none;
+    grid-auto-flow: column;
+    gap: 8px;
+    padding: 0 8px 0 12px;
+    border-color: var(--border);
+    background: var(--bg-sunken);
+    font-size: var(--text-xs);
+  }
+
+  .search-btn kbd {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  .theme-btn .i-sun {
+    display: none;
+  }
+
+  :global([data-theme='light']) .theme-btn .i-sun {
+    display: block;
+  }
+
+  :global([data-theme='light']) .theme-btn .i-moon {
+    display: none;
+  }
+
+  /* HUD de XP */
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 10px 0 4px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-sunken);
+    transition:
+      border-color var(--dur-state),
+      box-shadow var(--dur-state);
+  }
+
+  .hud:hover {
+    border-color: var(--cane);
+    box-shadow: 0 0 0 1px var(--cane), 0 8px 26px -14px var(--cane);
+  }
+
+  .hud-ring {
+    width: 36px;
+    height: 36px;
+    overflow: visible;
+  }
+
+  .hud-track,
+  .hud-fill {
+    fill: none;
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .hud-track {
+    stroke: var(--border-strong);
+  }
+
+  .hud-fill {
+    stroke: var(--cane);
+    stroke-dasharray: 0 100;
+    transition: stroke-dasharray 900ms var(--ease-out);
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cane) 60%, transparent));
+  }
+
+  .hud-lv {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--text);
+  }
+
+  .hud-text {
+    display: none;
+    line-height: 1.1;
+  }
+
+  .hud-name {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .hud-xp {
+    font-size: 11px;
+    color: var(--cane);
+  }
+
+  :global(.hud.bump) {
+    animation: hud-bump 600ms var(--ease-spring);
+  }
+
+  @keyframes hud-bump {
+    40% {
+      transform: scale(1.12);
+    }
+  }
+
+  /* Menú móvil */
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: color-mix(in oklab, var(--bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    overflow-y: auto;
+  }
+
+  .mobile-inner {
+    display: grid;
+    gap: 2rem;
+    padding-block: 18px 40px;
+  }
+
+  .menu-close {
+    justify-self: end;
+  }
+
+  .mobile-menu ul {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .mobile-menu li {
+    animation: menu-in var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+
+  .mobile-menu li a {
+    display: block;
+    padding: 10px 0;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+  }
+
+  .mobile-menu li a[aria-current='page'] {
+    color: var(--accent);
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  @media (min-width: 560px) {
+    .hud-text {
+      display: block;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .nav-links {
+      display: flex;
+    }
+
+    .menu-btn {
+      display: none;
+    }
+
+    .search-btn {
+      display: inline-grid;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .brand-text {
+      display: none;
+    }
+  }
+</style>

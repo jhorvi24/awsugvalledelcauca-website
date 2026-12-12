@@ -1,0 +1,382 @@
+---
+import { Flame, Share2 } from '@lucide/astro';
+
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+---
+
+<section class:list={['daily panel', compact && 'is-compact']} data-daily aria-labelledby="daily-title">
+  <header class="daily-head">
+    <div>
+      <h2 id="daily-title" class="daily-title">Reto del día</h2>
+      <p class="daily-sub">Una pregunta de AWS al día, la misma para toda la comunidad.</p>
+    </div>
+    <div class="streak" data-streak title="Días seguidos jugando">
+      <Flame size={20} aria-hidden="true" />
+      <span class="mono"><b data-streak-n>0</b><span class="streak-label"> días</span></span>
+    </div>
+  </header>
+
+  <div class="daily-body" data-daily-body aria-live="polite">
+    <p class="daily-q skeleton" data-daily-q>Cargando la pregunta de hoy…</p>
+    <div class="daily-options" data-daily-options role="group" aria-label="Opciones de respuesta"></div>
+    <div class="daily-result" data-daily-result hidden>
+      <p class="daily-verdict" data-daily-verdict></p>
+      <p class="daily-expl" data-daily-expl></p>
+      <div class="daily-after">
+        <button type="button" class="btn btn-sm" data-daily-share><Share2 size={16} aria-hidden="true" /> Compartir resultado</button>
+        <span class="daily-next mono">Siguiente pregunta en <b data-daily-next>--:--:--</b></span>
+      </div>
+    </div>
+  </div>
+  {compact && <a href="/reto/#arcade" class="daily-more link">¿Quieres más? Juega el modo arcade de 60 segundos</a>}
+</section>
+
+<script>
+  import { bogotaDay, dailyIndex, dayDiff } from '../../lib/passport';
+  import { award, burst, getPassport, toast, updatePassport } from '../../scripts/passport-store';
+
+  type Q = { id: string; question: string; options: string[]; answer: number; explanation: string; service: string; level: number };
+  const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+  async function init(root: HTMLElement) {
+    const qEl = root.querySelector<HTMLElement>('[data-daily-q]')!;
+    const opts = root.querySelector<HTMLElement>('[data-daily-options]')!;
+    const result = root.querySelector<HTMLElement>('[data-daily-result]')!;
+    const verdict = root.querySelector<HTMLElement>('[data-daily-verdict]')!;
+    const expl = root.querySelector<HTMLElement>('[data-daily-expl]')!;
+    const streakN = root.querySelector<HTMLElement>('[data-streak-n]')!;
+    const nextEl = root.querySelector<HTMLElement>('[data-daily-next]')!;
+
+    const today = bogotaDay();
+    let bank: Q[] = [];
+    try {
+      bank = await (await fetch('/quiz.json')).json();
+    } catch {
+      /* sin red */
+    }
+    if (!bank.length) {
+      qEl.textContent = 'No pudimos cargar la pregunta. Revisa tu conexión y recarga la página.';
+      qEl.classList.remove('skeleton');
+      return;
+    }
+    const q = bank[dailyIndex(today, bank.length)]!;
+
+    const renderStreak = () => {
+      const s = getPassport();
+      const alive = s.lastDaily && dayDiff(s.lastDaily, today) <= 1 ? s.streak : 0;
+      streakN.textContent = String(alive);
+      root.querySelector(".streak-label")!.textContent = alive === 1 ? " día" : " días";
+      root.querySelector('[data-streak]')?.classList.toggle('is-hot', alive >= 2);
+    };
+    renderStreak();
+
+    qEl.classList.remove('skeleton');
+    qEl.innerHTML = `<span class="daily-meta mono">${q.service} · nivel ${q.level}</span>`;
+    qEl.append(document.createTextNode(q.question));
+
+    const buttons = q.options.map((text, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'daily-opt';
+      b.innerHTML = `<span class="daily-letter mono">${LETTERS[i]}</span><span></span>`;
+      b.lastElementChild!.textContent = text;
+      b.addEventListener('click', () => answer(i));
+      opts.append(b);
+      return b;
+    });
+
+    const reveal = (picked: number) => {
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.answer) b.dataset.state = 'right';
+        else if (i === picked) b.dataset.state = 'wrong';
+      });
+      const ok = picked === q.answer;
+      verdict.textContent = ok ? '¡Correcto! Así se construye.' : `No esta vez. La respuesta era ${LETTERS[q.answer]}.`;
+      verdict.dataset.ok = String(ok);
+      expl.textContent = q.explanation;
+      result.hidden = false;
+    };
+
+    const s0 = getPassport();
+    const prev = s0.dailyHistory[today];
+    if (prev !== undefined) {
+      const picked = prev ? q.answer : -1;
+      reveal(picked);
+      if (!prev) verdict.textContent = `Ya jugaste hoy. La respuesta era ${LETTERS[q.answer]}.`;
+    }
+
+    function answer(i: number) {
+      if (getPassport().dailyHistory[today] !== undefined) return;
+      const ok = i === q.answer;
+      reveal(i);
+      updatePassport((s) => {
+        const continuing = s.lastDaily && dayDiff(s.lastDaily, today) === 1;
+        s.streak = continuing ? s.streak + 1 : 1;
+        s.bestStreak = Math.max(s.bestStreak, s.streak);
+        s.lastDaily = today;
+        s.dailyHistory[today] = ok;
+      });
+      award(ok ? 'daily_correct' : 'daily_attempt', today);
+      const st = getPassport().streak;
+      if (st >= 2) award('daily_attempt', `streak-${today}`, { xp: Math.min(50, st * 10) });
+      if (ok) {
+        const r = buttons[i]!.getBoundingClientRect();
+        burst(40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+      renderStreak();
+    }
+
+    root.querySelector('[data-daily-share]')?.addEventListener('click', async () => {
+      const s = getPassport();
+      const ok = s.dailyHistory[today];
+      const text = `AWS UG Valle · Reto del día ${today}\n${ok ? '🟩 Acerté' : '🟥 Fallé'} · 🔥 Racha de ${s.streak}\n${location.origin}/reto/`;
+      try {
+        if (navigator.share) await navigator.share({ text });
+        else {
+          await navigator.clipboard.writeText(text);
+          toast('<b>Copiado</b><span>Pega tu resultado donde quieras.</span>', 'signal');
+        }
+        award('share_passport');
+      } catch {
+        /* cancelado */
+      }
+    });
+
+    const tick = () => {
+      const now = Date.now();
+      const cali = new Date(now - 5 * 3600e3);
+      const next = Date.UTC(cali.getUTCFullYear(), cali.getUTCMonth(), cali.getUTCDate() + 1) + 5 * 3600e3;
+      const d = Math.max(0, next - now);
+      const p = (n: number) => String(n).padStart(2, '0');
+      nextEl.textContent = `${p(Math.floor(d / 36e5))}:${p(Math.floor((d / 6e4) % 60))}:${p(Math.floor((d / 1e3) % 60))}`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-daily]').forEach((el) => {
+    const io = new IntersectionObserver(([en]) => {
+      if (en?.isIntersecting) {
+        io.disconnect();
+        init(el);
+      }
+    }, { rootMargin: '200px' });
+    io.observe(el);
+  });
+</script>
+
+<style>
+  .daily {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    overflow: hidden;
+  }
+
+  .daily::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 220px;
+    height: 240px;
+    background: radial-gradient(circle, color-mix(in oklab, var(--cane) 22%, transparent), transparent 65%);
+    pointer-events: none;
+  }
+
+  .daily-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .daily-title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+  }
+
+  .daily-sub {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    margin-top: 4px;
+  }
+
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+    flex: none;
+  }
+
+  .streak b {
+    color: var(--text);
+    font-size: var(--text-lg);
+  }
+
+  .streak.is-hot {
+    color: var(--accent);
+    border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+    box-shadow: 0 0 24px -8px var(--accent);
+  }
+
+  .streak.is-hot :global(svg) {
+    animation: flicker 1.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes flicker {
+    to {
+      transform: scale(1.15) rotate(4deg);
+    }
+  }
+
+  .daily-q {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.35;
+    max-width: 60ch;
+  }
+
+  .daily-q :global(.daily-meta) {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--signal);
+  }
+
+  .skeleton {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .daily-options {
+    display: grid;
+    gap: 8px;
+  }
+
+  @media (min-width: 760px) {
+    .daily:not(.is-compact) .daily-options {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .daily-options :global(.daily-opt) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-sunken);
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-state),
+      transform var(--dur-micro),
+      background-color var(--dur-state);
+  }
+
+  .daily-options :global(.daily-opt:hover:not(:disabled)) {
+    border-color: var(--signal);
+    transform: translateX(3px);
+  }
+
+  .daily-options :global(.daily-opt:disabled) {
+    cursor: default;
+  }
+
+  .daily-options :global(.daily-letter) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--bg-elevated);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  .daily-options :global(.daily-opt[data-state='right']) {
+    border-color: var(--cane);
+    background: color-mix(in oklab, var(--cane) 14%, var(--bg-sunken));
+  }
+
+  .daily-options :global(.daily-opt[data-state='right'] .daily-letter) {
+    background: var(--cane);
+    color: #070a12;
+  }
+
+  .daily-options :global(.daily-opt[data-state='wrong']) {
+    border-color: var(--coral);
+    background: color-mix(in oklab, var(--coral) 12%, var(--bg-sunken));
+    animation: shake 400ms;
+  }
+
+  @keyframes shake {
+    25% {
+      transform: translateX(-5px);
+    }
+    75% {
+      transform: translateX(5px);
+    }
+  }
+
+  .daily-result {
+    display: grid;
+    gap: 8px;
+    padding-top: 6px;
+  }
+
+  .daily-verdict {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--coral);
+  }
+
+  .daily-verdict[data-ok='true'] {
+    color: var(--cane);
+  }
+
+  .daily-expl {
+    color: var(--text-muted);
+    max-width: 68ch;
+  }
+
+  .daily-after {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 6px;
+  }
+
+  .daily-next {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .daily-next b {
+    color: var(--text);
+  }
+
+  .daily-more {
+    font-size: var(--text-sm);
+  }
+</style>

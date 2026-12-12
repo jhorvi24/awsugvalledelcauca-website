@@ -1,0 +1,199 @@
+---
+import { Play } from '@lucide/astro';
+import { formatDate } from '../../lib/events';
+import { talkSlug, talkUrl, ytThumb, type Talk } from '../../lib/content';
+import TalkPlaceholder from './TalkPlaceholder.astro';
+
+interface Props {
+  talk: Talk;
+  speakerNames?: string[];
+  size?: 'md' | 'lg' | 'row';
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { talk, speakerNames = [], size = 'md', headingLevel = 'h3' } = Astro.props;
+const { data } = talk;
+const slug = talkSlug(talk);
+const H = headingLevel;
+---
+
+<article class:list={['talk-card panel spot', size === 'lg' && 'is-lg', size === 'row' && 'is-row']} data-tags={data.tags.join(' ')} data-level={data.level}>
+  <div class="talk-media" style={`view-transition-name:talk-${slug}`}>
+    {
+      data.youtubeId ? (
+        <img src={ytThumb(data.youtubeId, size === 'lg' ? 'maxresdefault' : 'hqdefault')} alt="" width="480" height="270" loading="lazy" decoding="async" />
+      ) : (
+        <TalkPlaceholder tag={data.tags[0] ?? 'aws'} level={data.level} size={size === 'lg' ? 'lg' : 'md'} note="Sin grabación" />
+      )
+    }
+    {
+      data.youtubeId && (
+        <span class="talk-play hex" aria-hidden="true">
+          <Play size={16} />
+        </span>
+      )
+    }
+    {data.duration && <span class="talk-dur mono">{data.duration} min</span>}
+  </div>
+  <div class="talk-body">
+    <div class="talk-meta">
+      <span class="level" data-level={data.level}>{data.level}</span>
+      <time class="mono" datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+    </div>
+    <H class="talk-title" style={`view-transition-name:talk-title-${slug}`}>
+      <a href={talkUrl(talk)} class="talk-link">{data.title}</a>
+    </H>
+    {size === 'lg' && <p class="talk-summary">{data.summary}</p>}
+    {speakerNames.length > 0 && <p class="talk-speakers">{speakerNames.join(', ')}</p>}
+    <ul class="talk-tags" role="list">
+      {data.tags.slice(0, 3).map((t) => <li class="chip">{t}</li>)}
+    </ul>
+  </div>
+</article>
+
+<style>
+  .talk-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .talk-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .talk-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .talk-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-page) var(--ease-out);
+  }
+
+  .talk-card:hover .talk-media img {
+    transform: scale(1.05);
+  }
+
+  /* Variante fila: miniatura a la izquierda en desktop, apilada en móvil */
+  @media (min-width: 720px) {
+    .is-row {
+      flex-direction: row;
+    }
+
+    .is-row .talk-media {
+      flex: 0 0 42%;
+      aspect-ratio: auto;
+      min-height: 190px;
+    }
+
+    .is-row .talk-media img {
+      position: absolute;
+      inset: 0;
+    }
+
+    .is-row .talk-body {
+      padding: 18px 20px;
+    }
+  }
+
+  .talk-play {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 40px;
+    background: var(--accent);
+    color: #070a12;
+    transition: transform var(--dur-state) var(--ease-spring);
+  }
+
+  .talk-play :global(svg) {
+    fill: currentColor;
+    margin-left: 2px;
+  }
+
+  .talk-card:hover .talk-play {
+    transform: scale(1.15) rotate(-6deg);
+  }
+
+  .talk-dur {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgb(7 10 18 / 0.8);
+    color: #e8ecf4;
+    font-size: 11px;
+  }
+
+  .talk-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px 18px;
+    flex: 1;
+  }
+
+  .talk-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .talk-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .is-lg .talk-title {
+    font-size: var(--text-2xl);
+  }
+
+  /* Toda la tarjeta es clicable sin anidar enlaces */
+  .talk-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .talk-link:focus-visible {
+    outline: none;
+  }
+
+  .talk-card:has(.talk-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .talk-summary {
+    color: var(--text-muted);
+  }
+
+  .talk-speakers {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .talk-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0;
+  }
+</style>

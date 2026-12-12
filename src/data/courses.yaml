@@ -1,0 +1,339 @@
+# Recursos de aprendizaje curados por AWS User Group Valle del Cauca.
+# Prioridad: gratuitos y oficiales de AWS. Cada URL se verificó el 2026-12-12
+# (HTTP 200 siguiendo redirecciones). Los workshops de catalog.workshops.aws se
+# verificaron contra el listado oficial de AWS Builder Center (builder.aws.com/build/workshops),
+# porque el catálogo es una SPA que responde 200 a cualquier ruta.
+# Códigos de examen verificados en aws.amazon.com/certification el 2026-12-12.
+
+# ── Fundamentos ──────────────────────────────────────────────
+
+- id: skill-builder-exam-prep-clf-c02
+  title: "Plan de preparación para AWS Certified Cloud Practitioner"
+  provider: "AWS Skill Builder"
+  url: "https://skillbuilder.aws/category/exam-prep/cloud-practitioner-foundational-CLF-C02"
+  cost: freemium
+  level: 100
+  language: en
+  format: curso
+  certification: "CLF-C02"
+  official: true
+  tags: ["fundamentos", "certificaciones"]
+  description: "El plan oficial de preparación en cuatro pasos para el examen Cloud Practitioner: cursos, preguntas de práctica y repaso por dominios. Parte del contenido requiere suscripción."
+  lastChecked: "2026-12-12"
+
+- id: guia-examen-clf-c02-es
+  title: "Guía oficial del examen Cloud Practitioner (CLF-C02)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/es_es/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html"
+  cost: free
+  level: 100
+  language: es
+  format: guia
+  certification: "CLF-C02"
+  official: true
+  tags: ["fundamentos", "certificaciones"]
+  description: "La guía del examen en español: perfil del candidato, dominios evaluados, su peso y los servicios que entran. Léela antes de estudiar para saber qué priorizar."
+  lastChecked: "2026-12-12"
+
+- id: aws-educate
+  title: "AWS Educate"
+  provider: "AWS Educate"
+  url: "https://aws.amazon.com/es/education/awseducate/"
+  cost: free
+  level: 100
+  language: multi
+  format: curso
+  official: true
+  tags: ["fundamentos", "estudiantes", "carrera"]
+  description: "Programa gratuito de AWS para estudiantes y personas que empiezan: cursos a tu ritmo y laboratorios en la nube sin necesidad de tarjeta de crédito."
+  lastChecked: "2026-12-12"
+
+- id: aws-cloud-quest
+  title: "AWS Cloud Quest y aprendizaje inmersivo"
+  provider: "AWS Skill Builder"
+  url: "https://aws.amazon.com/training/digital/immersive-learning/"
+  cost: freemium
+  level: 100
+  language: en
+  format: juego
+  official: true
+  tags: ["fundamentos", "gamificacion", "laboratorios"]
+  description: "Aprende jugando en nueve roles cloud: conversas con clientes virtuales, diseñas soluciones y las construyes y validas en AWS para ganar insignias. Con cuenta gratuita tienes acceso limitado."
+  lastChecked: "2026-12-12"
+
+- id: aws-free-tier
+  title: "Capa gratuita de AWS"
+  provider: "AWS"
+  url: "https://aws.amazon.com/es/free/"
+  cost: free
+  level: 100
+  language: es
+  format: guia
+  official: true
+  tags: ["fundamentos", "costos", "laboratorios"]
+  description: "Cómo funciona el plan gratuito para cuentas nuevas: hasta 200 USD en créditos durante 6 meses y uso gratuito de servicios seleccionados para practicar sin sorpresas en la factura."
+  lastChecked: "2026-12-12"
+
+- id: aws-tutoriales-practicos
+  title: "Tutoriales prácticos de AWS"
+  provider: "AWS"
+  url: "https://aws.amazon.com/es/getting-started/hands-on/"
+  cost: free
+  level: 100
+  language: es
+  format: lab
+  official: true
+  tags: ["fundamentos", "laboratorios"]
+  description: "Tutoriales paso a paso, organizados por tema, para practicar con servicios como Amazon EC2, Amazon S3, AWS Lambda o Amazon RDS en tu propia cuenta."
+  lastChecked: "2026-12-12"
+
+# ── Arquitectura ─────────────────────────────────────────────
+
+- id: well-architected-framework
+  title: "AWS Well-Architected Framework"
+  provider: "AWS"
+  url: "https://docs.aws.amazon.com/es_es/wellarchitected/latest/framework/welcome.html"
+  cost: free
+  level: 200
+  language: es
+  format: documentacion
+  official: true
+  tags: ["well-architected", "arquitectura", "buenas-practicas"]
+  description: "El marco oficial con los seis pilares (excelencia operativa, seguridad, fiabilidad, eficiencia del rendimiento, optimización de costos y sostenibilidad) y sus preguntas de revisión."
+  lastChecked: "2026-12-12"
+
+- id: guia-examen-saa-c03-es
+  title: "Guía oficial del examen Solutions Architect – Associate (SAA-C03)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/es_es/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html"
+  cost: free
+  level: 200
+  language: es
+  format: guia
+  certification: "SAA-C03"
+  official: true
+  tags: ["arquitectura", "certificaciones"]
+  description: "La guía del examen en español con los cuatro dominios (seguridad, resiliencia, alto rendimiento y costos), el perfil del candidato y la lista de servicios en el alcance."
+  lastChecked: "2026-12-12"
+
+- id: workshop-aws-networking
+  title: "AWS Networking Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/e4953d7d-f92f-4521-89a5-0002765de750"
+  cost: free
+  level: 200
+  language: en
+  format: workshop
+  official: true
+  tags: ["redes", "vpc", "transit-gateway"]
+  description: "Recorrido práctico por redes en AWS: VPC y subredes, Transit Gateway, VPN, seguridad y monitoreo. Requiere una cuenta propia; algunos recursos generan costo mientras estén activos."
+  lastChecked: "2026-12-12"
+
+- id: guia-examen-sap-c03
+  title: "Guía oficial del examen Solutions Architect – Professional (SAP-C03)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-professional-03/solutions-architect-professional-03.html"
+  cost: free
+  level: 300
+  language: en
+  format: guia
+  certification: "SAP-C03"
+  official: true
+  tags: ["arquitectura", "certificaciones"]
+  description: "La guía de la versión vigente del examen profesional de arquitectura: dominios, perfil del candidato y servicios evaluados, basada en el AWS Well-Architected Framework."
+  lastChecked: "2026-12-12"
+
+# ── Desarrollo y DevOps ──────────────────────────────────────
+
+- id: skill-builder-exam-prep-dva-c03
+  title: "Plan de preparación para AWS Certified Developer – Associate"
+  provider: "AWS Skill Builder"
+  url: "https://skillbuilder.aws/category/exam-prep/developer-associate-DVA-C03"
+  cost: freemium
+  level: 200
+  language: en
+  format: curso
+  certification: "DVA-C03"
+  official: true
+  tags: ["desarrollo", "certificaciones", "serverless"]
+  description: "Plan oficial de preparación para la versión vigente del examen de desarrollador, que incluye herramientas de desarrollo asistido por IA. Parte del contenido requiere suscripción."
+  lastChecked: "2026-12-12"
+
+- id: workshop-serverless-patterns
+  title: "Serverless Patterns Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/76bc5278-3f38-46e8-b306-f0bfda551f5a"
+  cost: free
+  level: 200
+  language: en
+  format: workshop
+  official: true
+  tags: ["serverless", "lambda", "api-gateway"]
+  description: "Aprende buenas prácticas serverless construyendo código listo para producción con AWS Lambda, Amazon API Gateway y AWS SAM."
+  lastChecked: "2026-12-12"
+
+- id: workshop-amazon-ecs
+  title: "Amazon ECS Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/7eaa1783-1592-4bdc-b579-630e53f00afa"
+  cost: free
+  level: 200
+  language: multi
+  format: workshop
+  official: true
+  tags: ["contenedores", "ecs", "fargate"]
+  description: "Experiencia de punta a punta para desplegar aplicaciones en Amazon ECS: escalado, redes, observabilidad, seguridad y automatización. Disponible también en español."
+  lastChecked: "2026-12-12"
+
+- id: workshop-cicd-on-aws
+  title: "CI/CD on AWS Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/40f6bef0-35e1-4aeb-8359-1584d37d916b"
+  cost: free
+  level: 300
+  language: en
+  format: workshop
+  official: true
+  tags: ["ci-cd", "devops", "cdk"]
+  description: "Guía práctica para construir pipelines de integración, entrega y despliegue continuos en AWS, con infraestructura definida en AWS CDK."
+  lastChecked: "2026-12-12"
+
+# ── Datos e IA ───────────────────────────────────────────────
+
+- id: guia-examen-aif-c01-es
+  title: "Guía oficial del examen AI Practitioner (AIF-C01)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/es_es/aws-certification/latest/ai-practitioner-01/ai-practitioner-01.html"
+  cost: free
+  level: 100
+  language: es
+  format: guia
+  certification: "AIF-C01"
+  official: true
+  tags: ["ia-generativa", "certificaciones", "fundamentos"]
+  description: "La guía del examen en español: fundamentos de IA, ML e IA generativa, aplicaciones con modelos fundacionales, IA responsable y seguridad."
+  lastChecked: "2026-12-12"
+
+- id: workshop-amazon-bedrock
+  title: "Amazon Bedrock Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/a4bdb007-5600-4368-81c5-ff5b4154f518"
+  cost: free
+  level: 200
+  language: en
+  format: workshop
+  official: true
+  tags: ["bedrock", "ia-generativa", "rag"]
+  description: "Introducción práctica a Amazon Bedrock: ingeniería de prompts, generación de texto, Knowledge Bases y RAG, modelos multimodales y agentes. El uso de modelos se factura en tu cuenta."
+  lastChecked: "2026-12-12"
+
+- id: workshop-agentcore-getting-started
+  title: "Getting started with Amazon Bedrock AgentCore"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/c770f35f-90a9-4e02-8985-4ef912bddb77"
+  cost: free
+  level: 300
+  language: en
+  format: workshop
+  official: true
+  tags: ["agentes", "bedrock-agentcore", "ia-generativa"]
+  description: "Workshop oficial para construir un caso de uso de punta a punta con Amazon Bedrock AgentCore y llevar un agente de IA hacia producción."
+  lastChecked: "2026-12-12"
+
+- id: workshop-strands-agents
+  title: "Building AI Agents with Strands SDK"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/083b80d7-5a90-402b-9bb4-19fb53092808"
+  cost: free
+  level: 300
+  language: multi
+  format: workshop
+  official: true
+  tags: ["agentes", "strands-agents", "bedrock-agentcore"]
+  description: "Siete módulos para construir paso a paso un agente de servicio al cliente con el SDK de código abierto Strands Agents y desplegarlo en Amazon Bedrock AgentCore. Disponible en español."
+  lastChecked: "2026-12-12"
+
+- id: skill-builder-exam-prep-mla-c02
+  title: "Plan de preparación para AWS Certified Machine Learning Engineer – Associate"
+  provider: "AWS Skill Builder"
+  url: "https://skillbuilder.aws/category/exam-prep/machine-learning-engineer-associate-MLA-C02"
+  cost: freemium
+  level: 200
+  language: en
+  format: curso
+  certification: "MLA-C02"
+  official: true
+  tags: ["machine-learning", "sagemaker", "certificaciones"]
+  description: "Plan oficial para la versión actualizada del examen de ingeniería de ML, que ahora cubre modelos tradicionales y modelos fundacionales. Parte del contenido requiere suscripción."
+  lastChecked: "2026-12-12"
+
+- id: guia-examen-aip-c01
+  title: "Guía oficial del examen Generative AI Developer – Professional (AIP-C01)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html"
+  cost: free
+  level: 300
+  language: en
+  format: guia
+  certification: "AIP-C01"
+  official: true
+  tags: ["ia-generativa", "bedrock", "certificaciones"]
+  description: "La guía del examen profesional de IA generativa: dominios, perfil del candidato y servicios evaluados para diseñar e integrar soluciones con modelos fundacionales en AWS."
+  lastChecked: "2026-12-12"
+
+# ── Seguridad ────────────────────────────────────────────────
+
+- id: workshop-foundational-security
+  title: "Foundational Security, Identity, and Governance Workshop"
+  provider: "AWS Workshops"
+  url: "https://catalog.us-east-1.prod.workshops.aws/workshops/05554d54-07cc-483e-b810-d69f7d99b2ab"
+  cost: free
+  level: 200
+  language: en
+  format: workshop
+  official: true
+  tags: ["seguridad", "iam", "gobierno"]
+  description: "Ejercicios guiados de cumplimiento, controles de IAM, cifrado de datos, detección de amenazas y seguridad de red, pensados para quienes empiezan con la seguridad en AWS."
+  lastChecked: "2026-12-12"
+
+- id: guia-examen-scs-c03
+  title: "Guía oficial del examen Security – Specialty (SCS-C03)"
+  provider: "AWS Certification"
+  url: "https://docs.aws.amazon.com/aws-certification/latest/security-specialty-03/security-specialty-03.html"
+  cost: free
+  level: 300
+  language: en
+  format: guia
+  certification: "SCS-C03"
+  official: true
+  tags: ["seguridad", "certificaciones"]
+  description: "La guía de la versión vigente del examen de seguridad: detección, respuesta a incidentes, seguridad de infraestructura, IAM, protección de datos y gobierno."
+  lastChecked: "2026-12-12"
+
+# ── Comunidad ────────────────────────────────────────────────
+
+- id: aws-repost
+  title: "AWS re:Post en español"
+  provider: "AWS re:Post"
+  url: "https://repost.aws/es"
+  cost: free
+  level: 100
+  language: es
+  format: comunidad
+  official: true
+  tags: ["comunidad", "preguntas"]
+  description: "La comunidad oficial de preguntas y respuestas de AWS, con respuestas de expertos y artículos de conocimiento. Puedes preguntar y buscar en español."
+  lastChecked: "2026-12-12"
+
+- id: aws-builder-center
+  title: "AWS Builder Center"
+  provider: "AWS Builder Center"
+  url: "https://builder.aws.com/"
+  cost: free
+  level: 100
+  language: en
+  format: comunidad
+  official: true
+  tags: ["comunidad", "workshops", "user-groups"]
+  description: "El punto de encuentro de builders de AWS: artículos de la comunidad, catálogo de workshops, User Groups y el programa AWS Community Builders."
+  lastChecked: "2026-12-12"

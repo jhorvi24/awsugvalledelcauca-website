@@ -1,0 +1,664 @@
+---
+import { Download, Lock, Pencil, Upload } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ACTIONS, BADGES, LEVELS } from '../../lib/passport';
+
+const ways = Object.entries(ACTIONS)
+  .filter(([id]) => !['arcade_correct', 'logo_tap', 'konami', 'open_terminal', 'network_ping'].includes(id))
+  .map(([id, a]) => ({ id, ...a }))
+  .sort((a, b) => b.xp - a.xp);
+---
+
+<BaseLayout
+  title="Mi Pasaporte Cloud"
+  description="Tu progreso en la comunidad: XP, niveles e insignias que ganas viendo charlas, jugando el reto y avanzando en el roadmap. Sin cuentas: vive en tu navegador."
+>
+  <div class="wrap pp">
+    <section class="card-col" aria-labelledby="pp-title">
+      <h1 id="pp-title" class="pp-title">Pasaporte Cloud</h1>
+      <article class="passport" data-passport aria-label="Tu credencial">
+        <div class="passport-bg grid-bg" aria-hidden="true"></div>
+        <header class="passport-head">
+          <span class="mono">AWS UG · Valle del Cauca</span>
+          <span class="mono" data-pp-since>—</span>
+        </header>
+        <div class="passport-main">
+          <div class="pp-hex hex" aria-hidden="true">
+            <span class="mono" data-pp-lv>1</span>
+          </div>
+          <div class="pp-id">
+            <label class="pp-callsign">
+              <span class="sr-only-focusable">Tu callsign</span>
+              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="tu-callsign" spellcheck="false" autocomplete="off" />
+              <Pencil size={15} aria-hidden="true" />
+            </label>
+            <p class="pp-level" data-pp-level>Semilla de caña</p>
+            <p class="pp-blurb" data-pp-blurb></p>
+          </div>
+        </div>
+        <div class="pp-xp">
+          <div class="pp-xp-row mono"><span><b data-pp-xp>0</b> XP</span><span data-pp-next></span></div>
+          <div class="pp-bar"><span data-pp-bar></span></div>
+        </div>
+        <dl class="pp-stats">
+          <div><dt>Charlas vistas</dt><dd class="mono" data-st="talks">0</dd></div>
+          <div><dt>Retos jugados</dt><dd class="mono" data-st="daily">0</dd></div>
+          <div><dt>Mejor racha</dt><dd class="mono" data-st="streak">0</dd></div>
+          <div><dt>Récord arcade</dt><dd class="mono" data-st="arcade">0</dd></div>
+          <div><dt>Hitos roadmap</dt><dd class="mono" data-st="roadmap">0</dd></div>
+          <div><dt>Insignias</dt><dd class="mono" data-st="badges">0/{BADGES.length}</dd></div>
+        </dl>
+      </article>
+      <div class="pp-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-pp-share><Download size={16} aria-hidden="true" /> Descargar mi credencial</button>
+        <button type="button" class="btn btn-sm" data-pp-export><Upload size={16} aria-hidden="true" /> Copiar código de respaldo</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-pp-import>Restaurar desde código</button>
+      </div>
+      <p class="pp-note">Tu progreso vive solo en este navegador: no hay cuentas ni enviamos tus datos. Usa el código de respaldo para llevarlo a otro dispositivo.</p>
+    </section>
+
+    <section aria-labelledby="badges-title">
+      <h2 id="badges-title" class="pp-h2">Insignias</h2>
+      <ul class="badges" role="list">
+        {
+          BADGES.map((b) => (
+            <li class="badge" data-badge={b.id} data-tone={b.tone}>
+              <span class="badge-hex hex" aria-hidden="true">
+                <span class="badge-glyph">{b.glyph}</span>
+                <Lock size={16} class="badge-lock" />
+              </span>
+              <span class="badge-name">{b.name}</span>
+              <span class="badge-hint">{b.hint}</span>
+              <span class="sr-only-focusable" data-badge-state>
+                Bloqueada
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2 class="pp-h2">Niveles</h2>
+      <ol class="ladder" role="list">
+        {
+          LEVELS.map((l, i) => (
+            <li data-ladder={i}>
+              <span class="ladder-n mono">{i + 1}</span>
+              <span class="ladder-name">{l.name}</span>
+              <span class="ladder-xp mono">{l.min} XP</span>
+            </li>
+          ))
+        }
+      </ol>
+
+      <h2 class="pp-h2">Cómo ganar XP</h2>
+      <ul class="ways" role="list">
+        {
+          ways.map((w) => (
+            <li>
+              <span>{w.label}</span>
+              <b class="mono">+{w.xp}</b>
+            </li>
+          ))
+        }
+        <li>
+          <span>Secretos escondidos en el sitio</span>
+          <b class="mono">???</b>
+        </li>
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { BADGES, levelFor, type PassportState } from '../../lib/passport';
+  import { award, burst, getPassport, onPassportChange, toast, updatePassport } from '../../scripts/passport-store';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const callsign = $<HTMLInputElement>('[data-pp-callsign]');
+
+  function render() {
+    const s = getPassport();
+    const lv = levelFor(s.xp);
+    $('[data-pp-lv]').textContent = String(lv.index + 1);
+    $('[data-pp-level]').textContent = lv.current.name;
+    $('[data-pp-blurb]').textContent = lv.current.blurb;
+    $('[data-pp-xp]').textContent = s.xp.toLocaleString('es-CO');
+    $('[data-pp-next]').textContent = lv.next ? `${lv.next.min - s.xp} para ${lv.next.name}` : 'Nivel máximo';
+    $('[data-pp-bar]').style.width = `${Math.round(lv.progress * 100)}%`;
+    $('[data-pp-since]').textContent = `desde ${new Date(s.createdAt).toLocaleDateString('es-CO', { month: 'short', year: 'numeric' })}`;
+    if (document.activeElement !== callsign) callsign.value = s.callsign ?? '';
+    const st: Record<string, string> = {
+      talks: String(s.done.filter((d) => d.startsWith('watch_talk:')).length),
+      daily: String(Object.keys(s.dailyHistory).length),
+      streak: String(s.bestStreak),
+      arcade: s.arcadeBest.toLocaleString('es-CO'),
+      roadmap: String(s.roadmap.length),
+      badges: `${s.badges.length}/${BADGES.length}`,
+    };
+    document.querySelectorAll<HTMLElement>('[data-st]').forEach((el) => (el.textContent = st[el.dataset.st!] ?? '0'));
+    document.querySelectorAll<HTMLElement>('[data-badge]').forEach((el) => {
+      const on = s.badges.includes(el.dataset.badge!);
+      el.classList.toggle('on', on);
+      el.querySelector('[data-badge-state]')!.textContent = on ? 'Desbloqueada' : 'Bloqueada';
+    });
+    document.querySelectorAll<HTMLElement>('[data-ladder]').forEach((el) => {
+      const i = Number(el.dataset.ladder);
+      el.classList.toggle('reached', i <= lv.index);
+      el.toggleAttribute('aria-current', i === lv.index);
+    });
+  }
+
+  callsign.addEventListener('change', () => {
+    const v = callsign.value.trim().replace(/[^\w\-áéíóúñ]/gi, '-').slice(0, 24);
+    updatePassport((s) => {
+      s.callsign = v || null;
+    });
+  });
+
+  /* Credencial como imagen (canvas → PNG) */
+  async function drawCard(s: PassportState): Promise<Blob | null> {
+    await document.fonts.ready;
+    const W = 1200;
+    const H = 630;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    const lv = levelFor(s.xp);
+    g.fillStyle = '#070A12';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(148,163,184,0.07)';
+    for (let x = 0; x < W; x += 48) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, H);
+      g.stroke();
+    }
+    for (let y = 0; y < H; y += 48) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+    const grad = g.createRadialGradient(W, 0, 10, W, 0, 700);
+    grad.addColorStop(0, 'rgba(255,159,28,0.25)');
+    grad.addColorStop(1, 'rgba(255,159,28,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    const hex = (x: number, y: number, r: number) => {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a));
+      }
+      g.closePath();
+    };
+    hex(170, 250, 105);
+    g.fillStyle = '#7CF5A8';
+    g.fill();
+    g.fillStyle = '#070A12';
+    g.font = '700 96px "Unbounded Variable", sans-serif';
+    g.textAlign = 'center';
+    g.fillText(String(lv.index + 1), 170, 285);
+    g.textAlign = 'left';
+    g.fillStyle = '#38E1FF';
+    g.font = '500 24px "JetBrains Mono Variable", monospace';
+    g.fillText('PASAPORTE CLOUD · AWS UG VALLE DEL CAUCA', 330, 150);
+    g.fillStyle = '#E8ECF4';
+    g.font = '700 64px "Unbounded Variable", sans-serif';
+    g.fillText(s.callsign ?? 'builder del Valle', 330, 235);
+    g.fillStyle = '#FF9F1C';
+    g.font = '600 40px "Unbounded Variable", sans-serif';
+    g.fillText(lv.current.name, 330, 300);
+    g.fillStyle = '#9AA4B8';
+    g.font = '500 26px "JetBrains Mono Variable", monospace';
+    g.fillText(`${s.xp} XP · ${s.badges.length}/${BADGES.length} insignias · racha ${s.bestStreak} · arcade ${s.arcadeBest}`, 330, 355);
+    const tones: Record<string, string> = { cane: '#7CF5A8', signal: '#38E1FF', accent: '#FF9F1C', lilac: '#B79CFF', coral: '#FF6B81' };
+    BADGES.forEach((b, i) => {
+      const x = 90 + i * 66;
+      const y = 490;
+      hex(x, y, 28);
+      const on = s.badges.includes(b.id);
+      g.fillStyle = on ? tones[b.tone]! : '#131A2C';
+      g.fill();
+      g.strokeStyle = on ? tones[b.tone]! : 'rgba(148,163,184,0.3)';
+      g.stroke();
+      g.fillStyle = on ? '#070A12' : '#4A5568';
+      g.font = '700 16px "Geist Variable", sans-serif';
+      g.textAlign = 'center';
+      g.fillText(b.glyph, x, y + 6);
+      g.textAlign = 'left';
+    });
+    g.fillStyle = '#9AA4B8';
+    g.font = '500 22px "JetBrains Mono Variable", monospace';
+    g.fillText('ugvalledelcauca.com/pasaporte', 90, 590);
+    return new Promise((r) => c.toBlob(r, 'image/png'));
+  }
+
+  $('[data-pp-share]').addEventListener('click', async () => {
+    const blob = await drawCard(getPassport());
+    if (!blob) return;
+    const file = new File([blob], 'pasaporte-cloud-ugvalle.png', { type: 'image/png' });
+    const download = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    // En móvil abrimos la hoja de compartir; en escritorio, descarga directa
+    const mobile = matchMedia('(pointer: coarse)').matches;
+    if (mobile && nav.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: 'Mi Pasaporte Cloud del AWS UG Valle del Cauca' });
+      } catch (err) {
+        if ((err as DOMException).name === 'AbortError') return;
+        download();
+      }
+    } else {
+      download();
+    }
+    award('share_passport');
+    burst(50);
+  });
+
+  $('[data-pp-export]').addEventListener('click', async () => {
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(getPassport()))));
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('<b>Código copiado</b><span>Guárdalo y pégalo en otro dispositivo para restaurar.</span>', 'signal', 3500);
+    } catch {
+      prompt('Copia este código de respaldo:', code);
+    }
+  });
+
+  $('[data-pp-import]').addEventListener('click', () => {
+    const code = prompt('Pega tu código de respaldo:');
+    if (!code) return;
+    try {
+      const bin = atob(code.trim());
+      const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))) as Partial<PassportState>;
+      if (typeof data.xp !== 'number' || !Array.isArray(data.done)) throw new Error('formato');
+      updatePassport((s) => Object.assign(s, data, { v: 1 }));
+      toast('<b>Pasaporte restaurado</b><span>Bienvenido de vuelta.</span>', 'cane');
+    } catch {
+      toast('<b>Código inválido</b><span>Revisa que lo hayas copiado completo.</span>', 'accent');
+    }
+  });
+
+  render();
+  onPassportChange(render);
+</script>
+
+<style>
+  .pp {
+    display: grid;
+    gap: 3rem;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) 0;
+  }
+
+  @media (min-width: 1040px) {
+    .pp {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      align-items: start;
+    }
+
+    .card-col {
+      position: sticky;
+      top: calc(var(--nav-h) + 28px);
+    }
+  }
+
+  .pp-title {
+    font-size: var(--text-4xl);
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+  }
+
+  .passport {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: 24px;
+    border: 1px solid color-mix(in oklab, var(--cane) 30%, var(--border));
+    background:
+      radial-gradient(90% 70% at 100% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 60%),
+      radial-gradient(70% 60% at 0% 100%, color-mix(in oklab, var(--lilac) 14%, transparent), transparent 60%),
+      var(--bg-elevated);
+    overflow: hidden;
+    box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.7);
+    transform-style: preserve-3d;
+    transition: transform 300ms var(--ease-out);
+  }
+
+  .passport-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .passport > * {
+    position: relative;
+  }
+
+  .passport-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--signal);
+  }
+
+  .passport-main {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .pp-hex {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 104px;
+    height: 116px;
+    background: var(--cane);
+    color: #070a12;
+    font-size: 44px;
+    font-weight: 700;
+    filter: drop-shadow(0 0 22px color-mix(in oklab, var(--cane) 50%, transparent));
+  }
+
+  .pp-id {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .pp-callsign {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+
+  .pp-callsign input {
+    min-width: 0;
+    width: 100%;
+    padding: 4px 6px;
+    margin-left: -6px;
+    border: 1px dashed transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 700;
+  }
+
+  .pp-callsign input:hover,
+  .pp-callsign input:focus {
+    border-color: var(--border-strong);
+    outline: none;
+  }
+
+  .pp-level {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .pp-blurb {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .pp-xp {
+    display: grid;
+    gap: 8px;
+  }
+
+  .pp-xp-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .pp-xp-row b {
+    color: var(--cane);
+    font-size: var(--text-xl);
+  }
+
+  .pp-bar {
+    height: 12px;
+    border-radius: 999px;
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .pp-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cane), var(--signal), var(--lilac));
+    box-shadow: 0 0 18px var(--cane);
+    transition: width 1s var(--ease-out);
+  }
+
+  .pp-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--border);
+  }
+
+  .pp-stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 12px 14px;
+    background: var(--bg-elevated);
+  }
+
+  .pp-stats dt {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .pp-stats dd {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .pp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1.25rem;
+  }
+
+  .pp-note {
+    margin-top: 1rem;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    max-width: 60ch;
+  }
+
+  .pp-h2 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    margin: 0 0 1.25rem;
+  }
+
+  .pp-h2:not(:first-child) {
+    margin-top: 3rem;
+  }
+
+  .badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    padding: 0;
+  }
+
+  .badge {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 16px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    text-align: center;
+    transition:
+      transform var(--dur-state) var(--ease-spring),
+      border-color var(--dur-state);
+  }
+
+  .badge:hover {
+    transform: translateY(-4px) rotate(-1deg);
+  }
+
+  .badge-hex {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 72px;
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .badge-glyph {
+    opacity: 0.25;
+  }
+
+  .badge-hex :global(.badge-lock) {
+    position: absolute;
+  }
+
+  .badge.on {
+    border-color: color-mix(in oklab, var(--tone) 50%, transparent);
+  }
+
+  .badge.on .badge-hex {
+    background: var(--tone);
+    color: #070a12;
+    filter: drop-shadow(0 0 12px color-mix(in oklab, var(--tone) 55%, transparent));
+    animation: badge-in 700ms var(--ease-spring);
+  }
+
+  .badge.on .badge-glyph {
+    opacity: 1;
+  }
+
+  .badge.on :global(.badge-lock) {
+    display: none;
+  }
+
+  @keyframes badge-in {
+    from {
+      transform: scale(0.6) rotate(-30deg);
+    }
+  }
+
+  .badge-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .badge-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .ladder {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .ladder li {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .ladder li.reached {
+    color: var(--text);
+  }
+
+  .ladder li[aria-current] {
+    border-color: var(--cane);
+    box-shadow: 0 0 0 1px var(--cane);
+  }
+
+  .ladder-n {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 34px;
+    background: var(--bg-sunken);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .reached .ladder-n {
+    background: var(--cane);
+    color: #070a12;
+  }
+
+  .ladder-name {
+    font-weight: 600;
+  }
+
+  .ladder-xp {
+    font-size: 12px;
+  }
+
+  .ways {
+    display: grid;
+    gap: 0;
+    padding: 0;
+  }
+
+  .ways li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--text-sm);
+  }
+
+  .ways b {
+    color: var(--cane);
+  }
+
+  @media (max-width: 520px) {
+    .pp-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .pp-hex {
+      width: 76px;
+      height: 85px;
+      font-size: 32px;
+    }
+  }
+</style>

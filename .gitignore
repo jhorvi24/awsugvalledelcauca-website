@@ -19,6 +19,26 @@ Thumbs.db
 # Logs
 *.log
 
-# Node / herramientas de validación
+# Node / Astro (pnpm: pnpm-lock.yaml SÍ se versiona)
 node_modules/
+dist/
+.astro/
+# Evita commitear un lockfile de npm por error: el gestor es pnpm
 package-lock.json
+
+# Variables de entorno (documentarlas en .env.example)
+.env
+.env.*
+!.env.example
+
+# Tests y reportes
+test-results/
+playwright-report/
+.lighthouseci/
+lychee/
+
+# Capturas de verificación local
+.playwright-mcp/
+
+# Python
+__pycache__/

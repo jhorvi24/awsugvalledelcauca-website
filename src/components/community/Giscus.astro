@@ -1,0 +1,127 @@
+---
+import { MessageSquare } from '@lucide/astro';
+import { LINKS } from '../../lib/site';
+
+interface Props {
+  /** término de búsqueda alternativo; por defecto se mapea por pathname */
+  term?: string;
+}
+
+const { term } = Astro.props;
+const repo = import.meta.env.PUBLIC_GISCUS_REPO as string | undefined;
+const repoId = import.meta.env.PUBLIC_GISCUS_REPO_ID as string | undefined;
+const category = import.meta.env.PUBLIC_GISCUS_CATEGORY as string | undefined;
+const categoryId = import.meta.env.PUBLIC_GISCUS_CATEGORY_ID as string | undefined;
+const enabled = Boolean(repo && repoId && category && categoryId);
+---
+
+{
+  enabled ? (
+    <section class="giscus-wrap" aria-label="Comentarios">
+      <div
+        class="giscus-mount"
+        data-giscus-mount
+        data-repo={repo}
+        data-repo-id={repoId}
+        data-category={category}
+        data-category-id={categoryId}
+        data-mapping={term ? 'specific' : 'pathname'}
+        data-term={term}
+      >
+        <p class="giscus-loading mono">Cargando la conversación…</p>
+      </div>
+    </section>
+  ) : (
+    <div class="giscus-off panel">
+      <MessageSquare size={22} aria-hidden="true" />
+      <div>
+        <p class="giscus-off-title">¿Preguntas o comentarios?</p>
+        <p class="giscus-off-text">La conversación vive en GitHub Discussions, con la comunidad y los speakers.</p>
+      </div>
+      <a href={LINKS.discussions} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+        Abre la conversación en GitHub Discussions
+      </a>
+    </div>
+  )
+}
+
+<script>
+  const themeFor = () => (document.documentElement.dataset.theme === 'light' ? 'noborder_light' : 'noborder_dark');
+
+  document.querySelectorAll<HTMLElement>('[data-giscus-mount]').forEach((mount) => {
+    const load = () => {
+      const s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      const d = mount.dataset;
+      const attrs: Record<string, string | undefined> = {
+        'data-repo': d.repo,
+        'data-repo-id': d.repoId,
+        'data-category': d.category,
+        'data-category-id': d.categoryId,
+        'data-mapping': d.mapping,
+        'data-term': d.term,
+        'data-strict': '1',
+        'data-reactions-enabled': '1',
+        'data-emit-metadata': '0',
+        'data-input-position': 'top',
+        'data-theme': themeFor(),
+        'data-lang': 'es',
+        'data-loading': 'lazy',
+      };
+      for (const [k, v] of Object.entries(attrs)) if (v) s.setAttribute(k, v);
+      mount.replaceChildren(s);
+    };
+    const io = new IntersectionObserver(
+      ([en]) => {
+        if (en?.isIntersecting) {
+          io.disconnect();
+          load();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    io.observe(mount);
+  });
+
+  window.addEventListener('theme:change', () => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    frame?.contentWindow?.postMessage({ giscus: { setConfig: { theme: themeFor() } } }, 'https://giscus.app');
+  });
+</script>
+
+<style>
+  .giscus-wrap {
+    min-height: 200px;
+  }
+
+  .giscus-loading {
+    padding: 24px 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .giscus-off {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 18px;
+    padding: 20px;
+    color: var(--signal);
+  }
+
+  .giscus-off > div {
+    flex: 1 1 240px;
+  }
+
+  .giscus-off-title {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .giscus-off-text {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+</style>

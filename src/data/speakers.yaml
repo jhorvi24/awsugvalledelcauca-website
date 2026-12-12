@@ -1,0 +1,94 @@
+# Speakers de las charlas de AWS User Group Valle del Cauca.
+# Fuente: títulos y descripciones públicas de los videos de YouTube (@awsugvalle)
+# y de los eventos de Meetup. Solo se incluyen datos que aparecen en esas fuentes.
+# consentPublish: false en todos los casos: aún no hay consentimiento explícito,
+# así que el sitio solo debe mostrar el nombre como crédito de la charla.
+
+- id: julian-dario-luna
+  name: "Julian Dario Luna"
+  role: "Cloud Solutions Architect Lead"
+  bio: "AWS Community Builder."
+  consentPublish: false
+
+- id: nathalie-chicaiza
+  name: "Nathalie Chicaiza"
+  role: "Senior Technical Project Manager"
+  links: { linkedin: "https://www.linkedin.com/in/nchicaizalizcano/" }
+  consentPublish: false
+
+- id: claudia-izquierdo
+  name: "Claudia Izquierdo"
+  role: "Senior Solutions Architect"
+  company: "AWS"
+  consentPublish: false
+
+- id: leonardo-solano
+  name: "Leonardo Solano"
+  role: "Principal Networking Solutions Architect"
+  company: "AWS"
+  consentPublish: false
+
+- id: pablo-gonzalez-robles
+  name: "Pablo González Robles"
+  consentPublish: false
+
+- id: daniel-vargas
+  name: "Daniel Vargas"
+  role: "Arquitecto de Soluciones y Consultor de Tecnología"
+  bio: "AWS Community Builder (Serverless) y ganador del AWS Golden Jacket."
+  consentPublish: false
+
+- id: julian-castano
+  name: "Julian Castaño"
+  consentPublish: false
+
+- id: yenny-salazar
+  name: "Yenny Salazar"
+  role: "Fundadora"
+  company: "SER+Consulting"
+  consentPublish: false
+
+- id: david-amaya
+  name: "David Amaya"
+  role: "Consultor de Automatización y Operaciones Senior"
+  consentPublish: false
+
+- id: barbara-gaspar
+  name: "Barbara Gaspar"
+  role: "Líder de comunidad de la FinOps Foundation en México"
+  consentPublish: false
+
+- id: lucy-trujillo
+  name: "Lucy Trujillo"
+  role: "Site Reliability Engineer"
+  company: "Kyndryl"
+  consentPublish: false
+
+- id: carlos-bedoya
+  name: "Carlos Bedoya"
+  company: "BeCloud"
+  consentPublish: false
+
+- id: sebastian-vasquez
+  name: "Sebastian Vasquez"
+  role: "Technical Account Manager"
+  company: "AWS"
+  bio: "AWS Serverless Specialist, 5X AWS Certified."
+  consentPublish: false
+
+- id: jhon-robert-quintero
+  name: "Jhon Robert Quintero Hurtado"
+  role: "Principal Software Engineer"
+  company: "Encora Inc."
+  bio: "AWS Community Builder, 6X AWS Certified."
+  consentPublish: false
+
+- id: brayan-serna
+  name: "Brayan Serna"
+  role: "AWS Cloud Engineer"
+  consentPublish: false
+
+- id: miguel-uribe
+  name: "Miguel Uribe"
+  role: "AI Agents & Automation Engineer"
+  consentPublish: false
