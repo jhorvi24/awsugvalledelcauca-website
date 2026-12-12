@@ -14,7 +14,17 @@ const { id, title, awardKey, vtName } = Astro.props;
 ---
 
 <div class="lyt" data-lyt={id} data-title={title} data-award-key={awardKey} style={vtName ? `view-transition-name:${vtName}` : undefined}>
-  <img src={ytThumb(id, 'maxresdefault')} alt="" width="1280" height="720" decoding="async" fetchpriority="high" data-lyt-img />
+  <img
+    src={ytThumb(id, 'maxresdefault')}
+    srcset={`${ytThumb(id, 'hqdefault')} 480w, ${ytThumb(id, 'maxresdefault')} 1280w`}
+    sizes="(max-width: 1023px) 100vw, 60vw"
+    alt=""
+    width="1280"
+    height="720"
+    decoding="async"
+    fetchpriority="high"
+    data-lyt-img
+  />
   <button type="button" class="lyt-play" aria-label={`Reproducir: ${title}`}>
     <span class="lyt-btn hex"><Play size={26} aria-hidden="true" /></span>
   </button>
@@ -26,7 +36,10 @@ const { id, title, awardKey, vtName } = Astro.props;
 
   // YouTube responde con un gris de 120 px cuando no existe la miniatura maxres: usamos hqdefault
   const fixThumb = (img: HTMLImageElement) => {
-    if (img.naturalWidth > 0 && img.naturalWidth <= 120) img.src = img.src.replace('maxresdefault', 'hqdefault');
+    if (img.naturalWidth > 0 && img.naturalWidth <= 120) {
+      img.removeAttribute('srcset');
+      img.src = img.currentSrc.replace('maxresdefault', 'hqdefault');
+    }
   };
   document.querySelectorAll<HTMLImageElement>('[data-lyt-img]').forEach((img) => {
     if (img.complete) fixThumb(img);

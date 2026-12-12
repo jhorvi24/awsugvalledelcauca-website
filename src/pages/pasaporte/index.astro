@@ -29,15 +29,15 @@ const ways = Object.entries(ACTIONS)
           <div class="pp-id">
             <label class="pp-callsign">
               <span class="sr-only-focusable">Tu callsign</span>
-              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="tu-callsign" spellcheck="false" autocomplete="off" />
+              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="Ej.: nube-caleña…" spellcheck="false" autocomplete="off" />
               <Pencil size={15} aria-hidden="true" />
             </label>
             <p class="pp-level" data-pp-level>Semilla de caña</p>
-            <p class="pp-blurb" data-pp-blurb></p>
+            <p class="pp-blurb" data-pp-blurb>{LEVELS[0]!.blurb}</p>
           </div>
         </div>
         <div class="pp-xp">
-          <div class="pp-xp-row mono"><span><b data-pp-xp>0</b> XP</span><span data-pp-next></span></div>
+          <div class="pp-xp-row mono"><span><b data-pp-xp>0</b> XP</span><span data-pp-next>{LEVELS[1]!.min} para {LEVELS[1]!.name}</span></div>
           <div class="pp-bar"><span data-pp-bar></span></div>
         </div>
         <dl class="pp-stats">
@@ -397,9 +397,13 @@ const ways = Object.entries(ACTIONS)
     font-weight: 700;
   }
 
-  .pp-callsign input:hover,
-  .pp-callsign input:focus {
+  .pp-callsign input:hover {
     border-color: var(--border-strong);
+  }
+
+  .pp-callsign input:focus-visible {
+    border-color: var(--accent);
+    border-style: solid;
     outline: none;
   }
 

@@ -198,7 +198,7 @@ const social = [
       <form class="propose-form panel" data-propose novalidate>
         <div class="field">
           <label for="p-title">Título tentativo</label>
-          <input id="p-title" name="title" type="text" required minlength="8" maxlength="120" autocomplete="off" aria-describedby="p-title-err" placeholder="Ej.: Agentes con Amazon Bedrock en producción" />
+          <input id="p-title" name="title" type="text" required minlength="8" maxlength="120" autocomplete="off" aria-describedby="p-title-err" placeholder="Ej.: Agentes con Amazon Bedrock en producción…" />
           <p class="field-err" id="p-title-err" hidden></p>
         </div>
         <div class="field">
@@ -219,7 +219,7 @@ const social = [
           </div>
           <div class="field">
             <label for="p-services">Servicios AWS</label>
-            <input id="p-services" name="services" type="text" maxlength="160" placeholder="Ej.: Lambda, Bedrock, S3" />
+            <input id="p-services" name="services" type="text" maxlength="160" placeholder="Ej.: Lambda, Bedrock, S3…" />
           </div>
         </div>
         <fieldset class="field">
@@ -255,6 +255,13 @@ const social = [
     }
   };
 
+  // Aviso si la persona intenta salir con la propuesta escrita y sin enviar
+  let dirty = false;
+  form?.addEventListener('input', () => (dirty = true));
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = form.elements.namedItem('title') as HTMLInputElement;
@@ -289,6 +296,7 @@ const social = [
     ].join('\n');
     const url = `${LINKS.discussions}/new?category=ideas-para-eventos&title=${encodeURIComponent(`Propuesta de charla: ${t}`)}&body=${encodeURIComponent(body)}`;
     window.open(url, '_blank', 'noopener');
+    dirty = false;
     award('propose_talk');
     if (status) status.textContent = 'Listo: abrimos GitHub en otra pestaña con tu propuesta. Revísala y pulsa “Start discussion”.';
   });

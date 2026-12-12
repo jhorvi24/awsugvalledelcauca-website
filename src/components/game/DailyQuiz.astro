@@ -21,7 +21,9 @@ const { compact = false } = Astro.props;
 
   <div class="daily-body" data-daily-body aria-live="polite">
     <p class="daily-q skeleton" data-daily-q>Cargando la pregunta de hoy…</p>
-    <div class="daily-options" data-daily-options role="group" aria-label="Opciones de respuesta"></div>
+    <div class="daily-options" data-daily-options role="group" aria-label="Opciones de respuesta">
+      {[0, 1, 2, 3].map(() => <span class="daily-opt-skel" aria-hidden="true" />)}
+    </div>
     <div class="daily-result" data-daily-result hidden>
       <p class="daily-verdict" data-daily-verdict></p>
       <p class="daily-expl" data-daily-expl></p>
@@ -77,6 +79,7 @@ const { compact = false } = Astro.props;
     qEl.innerHTML = `<span class="daily-meta mono">${q.service} · nivel ${q.level}</span>`;
     qEl.append(document.createTextNode(q.question));
 
+    opts.replaceChildren();
     const buttons = q.options.map((text, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -268,6 +271,15 @@ const { compact = false } = Astro.props;
     .daily:not(.is-compact) .daily-options {
       grid-template-columns: 1fr 1fr;
     }
+  }
+
+  /* Reserva el alto de las 4 opciones mientras carga la pregunta (evita CLS) */
+  .daily-opt-skel {
+    display: block;
+    min-height: 52px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunken);
+    opacity: 0.6;
   }
 
   .daily-options :global(.daily-opt) {

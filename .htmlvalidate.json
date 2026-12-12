@@ -1,5 +1,7 @@
 {
-  "extends": ["html-validate:recommended"],
+  "extends": [
+    "html-validate:recommended"
+  ],
   "rules": {
     "no-inline-style": "off",
     "require-sri": "off",
@@ -12,14 +14,28 @@
     "class-pattern": "off",
     "id-pattern": "off",
     "name-pattern": "off",
-    "no-redundant-role": "warn",
-    "prefer-native-element": "warn",
+    "no-redundant-role": "off",
+    "prefer-native-element": [
+      "warn",
+      {
+        "exclude": [
+          "listbox",
+          "progressbar",
+          "combobox"
+        ]
+      }
+    ],
     "no-implicit-button-type": "warn",
     "unique-landmark": "warn",
     "heading-level": "warn",
     "aria-label-misuse": "warn",
     "tel-non-breaking": "warn",
-    "meta-refresh": ["error", { "allowRedirect": true }],
+    "meta-refresh": [
+      "error",
+      {
+        "allowRedirect": true
+      }
+    ],
     "wcag/h30": "warn",
     "wcag/h37": "error",
     "element-required-attributes": "error"

@@ -107,6 +107,7 @@
   }
 
   .term-out {
+    overscroll-behavior: contain;
     padding: 14px 16px;
     overflow-y: auto;
     font-size: 13px;
@@ -154,6 +155,10 @@
 
   .term-prompt {
     color: #ff9f1c;
+  }
+
+  .term-line:focus-within {
+    box-shadow: inset 2px 0 0 #ff9f1c;
   }
 
   .term-run {

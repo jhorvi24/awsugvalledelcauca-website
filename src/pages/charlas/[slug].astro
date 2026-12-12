@@ -71,6 +71,7 @@ if (data.youtubeId) {
   image={data.youtubeId ? ytThumb(data.youtubeId, 'maxresdefault') : undefined}
   jsonLd={jsonLd}
 >
+  {data.youtubeId && <link slot="head" rel="preconnect" href="https://i.ytimg.com" />}
   <article class="talk wrap">
     <nav class="crumbs" aria-label="Ruta de navegación">
       <a href="/charlas/" class="crumb-back"><ArrowLeft size={16} aria-hidden="true" /> Todas las charlas</a>

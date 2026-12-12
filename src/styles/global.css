@@ -121,11 +121,42 @@
     }
   }
 
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
   body {
     min-height: 100dvh;
     background: var(--bg);
     line-height: 1.6;
     overflow-x: clip;
+  }
+
+  /* Unbounded es muy ancha: en pantallas angostas una palabra larga
+     ("recomendamos", "Construimos") no cabe. Se divide con guion en vez de cortarse. */
+  h1,
+  h2 {
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 640px) {
+    h1,
+    h2 {
+      hyphens: auto;
+      hyphenate-limit-chars: 9 4 4;
+    }
   }
 
   h1,
@@ -473,6 +504,7 @@
   .mono {
     font-family: var(--font-mono);
     font-feature-settings: 'zero' 1;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Encabezado de sección: título grande + descripción a la derecha en desktop */

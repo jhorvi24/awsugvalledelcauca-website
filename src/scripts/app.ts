@@ -4,6 +4,12 @@ import { award, getPassport, onPassportChange } from './passport-store';
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
 
+/* Atajo visible según plataforma: ⌘K en Apple, Ctrl K en el resto */
+{
+  const apple = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  if (!apple) document.querySelectorAll('[data-kbd-mod]').forEach((k) => (k.textContent = 'Ctrl K'));
+}
+
 /* ---------------- HUD del pasaporte ---------------- */
 function renderHud(bump = false) {
   const s = getPassport();

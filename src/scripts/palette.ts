@@ -182,6 +182,10 @@ export async function openPalette() {
       } else if (e.key === 'Enter') {
         e.preventDefault();
         run(current[selected]);
+      } else if (e.key === 'Escape') {
+        // type=search consume el primer Escape para limpiar: cerramos siempre al primero
+        e.preventDefault();
+        dlg.close();
       }
     });
     list.addEventListener('click', (e) => {
