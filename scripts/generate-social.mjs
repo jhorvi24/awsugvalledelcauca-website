@@ -3,8 +3,9 @@
    generate-social.mjs
    ------------------------------------------------------------
    Genera los iconos y la imagen social por defecto en public/:
-     - favicon.svg          (hexágono lila con una "V" naranja)
-     - apple-touch-icon.png (180x180)
+     - favicon.ico          (16/32/48, desde el logo de la comunidad)
+     - favicon.png          (96x96, transparente)
+     - apple-touch-icon.png (180x180, fondo opaco)
      - og-default.png       (1200x630, < 300 KB)
 
    Uso:  node scripts/generate-social.mjs
@@ -42,19 +43,40 @@ const hexPoints = (cx, cy, r) =>
     return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join(' ');
 
-/* ---------- favicon ---------- */
-const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <polygon points="${hexPoints(32, 32, 29)}" fill="${C.bg}" stroke="${C.lilac}" stroke-width="5" stroke-linejoin="round"/>
-  <polyline points="20,22 32,44 44,22" fill="none" stroke="${C.accent}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-`;
+/* ---------- iconos: todos salen del logo oficial ---------- */
+const LOGO = join(PUBLIC, 'assets', 'images', 'logo.png');
 
-/* ---------- apple-touch-icon (fondo opaco, sin transparencia) ---------- */
-const touch = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
-  <rect width="180" height="180" fill="${C.bg}"/>
-  <polygon points="${hexPoints(90, 90, 70)}" fill="${C.bg2}" stroke="${C.lilac}" stroke-width="9" stroke-linejoin="round"/>
-  <polyline points="62,66 90,118 118,66" fill="none" stroke="${C.accent}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
+// Logo encajado (sin deformar) en un cuadrado transparente de `size` px
+const logoSquare = (size, pad = 0) =>
+  sharp(LOGO)
+    .resize(size - pad * 2, size - pad * 2, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .sharpen(size <= 48 ? { sigma: 0.6 } : undefined)
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+
+// ICO con entradas PNG embebidas (formato soportado por todos los navegadores actuales)
+function buildIco(pngs) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pngs.length, 4);
+  const dir = Buffer.alloc(16 * pngs.length);
+  let offset = 6 + dir.length;
+  pngs.forEach(({ size, buf }, i) => {
+    const o = i * 16;
+    dir.writeUInt8(size >= 256 ? 0 : size, o);
+    dir.writeUInt8(size >= 256 ? 0 : size, o + 1);
+    dir.writeUInt8(0, o + 2);
+    dir.writeUInt8(0, o + 3);
+    dir.writeUInt16LE(1, o + 4);
+    dir.writeUInt16LE(32, o + 6);
+    dir.writeUInt32LE(buf.length, o + 8);
+    dir.writeUInt32LE(offset, o + 12);
+    offset += buf.length;
+  });
+  return Buffer.concat([header, dir, ...pngs.map((p) => p.buf)]);
+}
 
 /* ---------- og-default ---------- */
 const W = 1200;
@@ -113,9 +135,16 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" v
 </svg>`;
 
 async function main() {
-  await writeFile(join(PUBLIC, 'favicon.svg'), favicon, 'utf8');
+  const icoSizes = [16, 32, 48];
+  const icoPngs = await Promise.all(icoSizes.map(async (size) => ({ size, buf: await logoSquare(size) })));
+  await writeFile(join(PUBLIC, 'favicon.ico'), buildIco(icoPngs));
+  await writeFile(join(PUBLIC, 'favicon.png'), await logoSquare(96));
 
-  await sharp(Buffer.from(touch)).png({ compressionLevel: 9 }).toFile(join(PUBLIC, 'apple-touch-icon.png'));
+  // iOS no admite transparencia: logo sobre el fondo del sitio con margen
+  await sharp({ create: { width: 180, height: 180, channels: 4, background: C.bg } })
+    .composite([{ input: await logoSquare(180, 16) }])
+    .png({ compressionLevel: 9 })
+    .toFile(join(PUBLIC, 'apple-touch-icon.png'));
 
   const logo = await sharp(await readFile(join(PUBLIC, 'assets', 'images', 'logo.png')))
     .resize({ height: 330 })
@@ -127,7 +156,7 @@ async function main() {
     .png({ compressionLevel: 9, palette: true, quality: 90, effort: 10 })
     .toFile(join(PUBLIC, 'og-default.png'));
 
-  for (const f of ['favicon.svg', 'apple-touch-icon.png', 'og-default.png']) {
+  for (const f of ['favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'og-default.png']) {
     const s = await stat(join(PUBLIC, f));
     console.log(`OK ${f} ${(s.size / 1024).toFixed(1)} KB`);
   }

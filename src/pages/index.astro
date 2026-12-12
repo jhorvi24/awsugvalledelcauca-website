@@ -49,7 +49,7 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
         <span class="sr-only-focusable">AWS User Group Valle del Cauca: </span>
         {
           h1Words.map((w, i) => (
-            <span class="kw" style={`--i:${i}`} data-w={w}>
+            <span class="kw" style={`--i:${i}`}>
               <span>{w}</span>
             </span>
           ))
@@ -385,40 +385,18 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
     max-width: 11.5ch !important;
   }
 
-  /* Cada palabra reserva el ancho de su versión en negrita (::after invisible)
-     para que el cambio de peso al pasar el mouse no reacomode las líneas */
   .kw {
-    display: inline-grid;
+    display: inline-block;
     overflow: hidden;
     padding-bottom: 0.08em;
     margin-right: 0.22em;
     vertical-align: top;
   }
 
-  .kw > span,
-  .kw::after {
-    grid-area: 1 / 1;
-  }
-
-  .kw::after {
-    content: attr(data-w);
-    font-variation-settings: 'wght' 700;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
   .kw > span {
     display: inline-block;
-    justify-self: start;
-    font-variation-settings: 'wght' 700;
-    transition: font-variation-settings 500ms var(--ease-out), color 300ms;
     animation: kw-in 900ms var(--ease-out) both;
     animation-delay: calc(120ms + var(--i) * 90ms);
-  }
-
-  .kw:hover > span {
-    font-variation-settings: 'wght' 300;
-    color: var(--accent);
   }
 
   .kw:nth-child(4) > span,
@@ -568,8 +546,9 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
       grid-template-columns: repeat(4, 1fr);
     }
 
-    .pillar:nth-child(even) {
-      margin-top: 2.5rem;
+    /* Títulos de 1 y 2 líneas: reservamos 2 para que los textos arranquen alineados */
+    .pillar h3 {
+      min-height: 2lh;
     }
   }
 

@@ -188,3 +188,126 @@
     animation: none;
   }
 }
+
+/* ---------------- Astronauta del logo (secreto de 5 toques) ---------------- */
+.spaceman {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 145;
+  padding: 0;
+  border: 0;
+  border-radius: 40%;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.45)) drop-shadow(0 0 18px color-mix(in oklab, var(--lilac) 45%, transparent));
+}
+
+.spaceman.is-grabbed {
+  cursor: grabbing;
+}
+
+.spaceman:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.spaceman .sm-jet {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: sm-jet 160ms ease-in-out infinite alternate;
+}
+
+.spaceman .sm-beacon {
+  animation: sm-beacon 1.2s steps(2, jump-none) infinite;
+}
+
+.spaceman .sm-wave {
+  transform-box: fill-box;
+  transform-origin: 80% 90%;
+}
+
+.spaceman.is-waving .sm-wave {
+  animation: sm-wave 900ms ease-in-out;
+}
+
+@keyframes sm-jet {
+  from {
+    transform: scaleY(0.7);
+    opacity: 0.75;
+  }
+  to {
+    transform: scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes sm-beacon {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes sm-wave {
+  25%,
+  75% {
+    transform: rotate(-28deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+/* Cielo estrellado sobre la página mientras el astronauta está fuera */
+.space-stars {
+  position: fixed;
+  inset: 0;
+  z-index: 144;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, color-mix(in oklab, #1b1040 45%, transparent));
+  animation: stars-in 700ms ease-out both;
+}
+
+.space-stars.is-out {
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+.space-stars i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+  animation: twinkle 2.4s ease-in-out var(--d) infinite;
+}
+
+[data-theme='light'] .space-stars i {
+  background: var(--lilac);
+  box-shadow: 0 0 6px var(--lilac);
+}
+
+@keyframes stars-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spaceman .sm-jet,
+  .spaceman .sm-beacon,
+  .space-stars i {
+    animation: none;
+  }
+}

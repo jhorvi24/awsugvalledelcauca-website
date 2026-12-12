@@ -173,11 +173,12 @@ document.addEventListener('click', (e) => {
   }
   if (taps.length >= 5) {
     e.preventDefault();
-    logo.querySelector('img')?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(720deg) scale(1.2)' }, { transform: 'rotate(720deg)' }], {
-      duration: 1100,
-      easing: 'cubic-bezier(0.34,1.56,0.64,1)',
-    });
-    award('logo_tap');
+    try {
+      sessionStorage.removeItem('ugv:taps');
+    } catch {
+      /* ignorar */
+    }
+    import('./spaceman').then((m) => m.launchSpaceman(logo as HTMLElement));
   }
 });
 
