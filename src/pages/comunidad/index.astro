@@ -66,7 +66,7 @@ const social = [
                   <span>{d.category.name}</span>
                   {d.author && (
                     <span class="disc-author">
-                      <img src={d.author.avatarUrl} alt="" width="20" height="20" loading="lazy" />
+                      {d.author.avatarUrl && <img src={d.author.avatarUrl} alt="" width="20" height="20" loading="lazy" />}
                       {d.author.login}
                     </span>
                   )}

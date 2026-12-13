@@ -47,8 +47,9 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
     const ox = wide ? W * 0.4 : W * 0.04;
     const ow = wide ? W * 0.56 : W * 0.92;
     // En móvil la red ocupa solo la franja superior; el texto va debajo
-    const oy = wide ? H * 0.1 : 28;
-    const oh = wide ? H * 0.8 : Math.min(300, H * 0.36);
+    // (franja baja: el titular y «Únete en Meetup» deben caber en la primera pantalla)
+    const oy = wide ? H * 0.1 : 16;
+    const oh = wide ? H * 0.8 : Math.min(150, H * 0.2);
     const prev = new Map(nodes.map((n) => [n.id, n]));
     nodes = VALLE_NODES.map((v) => {
       const bx = ox + v.x * ow;

@@ -84,5 +84,6 @@ Los hilos de **Charlas** no se siembran a mano: giscus crea cada uno con el prim
 ## Moderación
 
 - Todos los organizadores con rol `Triage` o superior en el repo.
+- **Qué llega al sitio:** `/comunidad/` solo muestra discusiones abiertas por organizadores (owner, miembros o colaboradores del repo) o con la etiqueta `destacado`. Crea esa etiqueta en el repo y pónsela a los hilos de la comunidad que quieras mostrar; el siguiente build (cada 6 h) los publica. Así un spam en Discussions no aparece en el dominio.
 - Código de conducta: `/codigo-de-conducta/`. Ante incidentes: ocultar el comentario, avisar en privado y bloquear si reincide (`Settings ▸ Moderation options`).
 - Revisa la adopción a los 3 meses. Si la conversación real sigue en WhatsApp o LinkedIn, convierte `/comunidad/` en la puerta de entrada a ese canal.

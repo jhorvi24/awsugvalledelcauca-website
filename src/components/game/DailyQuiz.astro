@@ -7,7 +7,7 @@ interface Props {
 const { compact = false } = Astro.props;
 ---
 
-<section class:list={['daily panel', compact && 'is-compact']} data-daily aria-labelledby="daily-title">
+<section class:list={['daily panel', compact && 'is-compact']} data-daily aria-labelledby="daily-title" data-pagefind-ignore>
   <header class="daily-head">
     <div>
       <h2 id="daily-title" class="daily-title">Reto del día</h2>
@@ -19,13 +19,13 @@ const { compact = false } = Astro.props;
     </div>
   </header>
 
-  <div class="daily-body" data-daily-body aria-live="polite">
+  <div class="daily-body" data-daily-body>
     <p class="daily-q skeleton" data-daily-q>Cargando la pregunta de hoy…</p>
     <div class="daily-options" data-daily-options role="group" aria-label="Opciones de respuesta">
       {[0, 1, 2, 3].map(() => <span class="daily-opt-skel" aria-hidden="true" />)}
     </div>
     <div class="daily-result" data-daily-result hidden>
-      <p class="daily-verdict" data-daily-verdict></p>
+      <p class="daily-verdict" data-daily-verdict role="status" tabindex="-1"></p>
       <p class="daily-expl" data-daily-expl></p>
       <div class="daily-after">
         <button type="button" class="btn btn-sm" data-daily-share><Share2 size={16} aria-hidden="true" /> Compartir resultado</button>
@@ -76,8 +76,10 @@ const { compact = false } = Astro.props;
     renderStreak();
 
     qEl.classList.remove('skeleton');
-    qEl.innerHTML = `<span class="daily-meta mono">${q.service} · nivel ${q.level}</span>`;
-    qEl.append(document.createTextNode(q.question));
+    const meta = document.createElement('span');
+    meta.className = 'daily-meta mono';
+    meta.textContent = `${q.service} · nivel ${q.level}`;
+    qEl.replaceChildren(meta, document.createTextNode(q.question));
 
     opts.replaceChildren();
     const buttons = q.options.map((text, i) => {
@@ -116,6 +118,8 @@ const { compact = false } = Astro.props;
       if (getPassport().dailyHistory[today] !== undefined) return;
       const ok = i === q.answer;
       reveal(i);
+      // El botón pulsado queda deshabilitado: el foco pasa al veredicto para no perderse
+      verdict.focus();
       updatePassport((s) => {
         const continuing = s.lastDaily && dayDiff(s.lastDaily, today) === 1;
         s.streak = continuing ? s.streak + 1 : 1;
@@ -125,7 +129,7 @@ const { compact = false } = Astro.props;
       });
       award(ok ? 'daily_correct' : 'daily_attempt', today);
       const st = getPassport().streak;
-      if (st >= 2) award('daily_attempt', `streak-${today}`, { xp: Math.min(50, st * 10) });
+      if (st >= 2) award('daily_streak', today, { xp: Math.min(50, st * 10) });
       if (ok) {
         const r = buttons[i]!.getBoundingClientRect();
         burst(40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });

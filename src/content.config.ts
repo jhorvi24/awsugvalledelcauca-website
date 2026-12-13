@@ -2,6 +2,9 @@ import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+/** Solo https: un PR no puede colar `javascript:`, `data:` ni `http:` en un enlace. */
+const httpsUrl = () => z.url({ protocol: /^https$/, error: 'Debe ser una URL https://' });
+
 const level = z.union([z.literal(100), z.literal(200), z.literal(300), z.literal(400)], {
   error: 'El nivel debe ser 100, 200, 300 o 400.',
 });
@@ -16,8 +19,8 @@ const talks = defineCollection({
     level,
     tags: z.array(z.string()).min(1, 'Agrega al menos un tag a la charla.'),
     youtubeId: z.string().regex(/^[\w-]{11}$/, 'youtubeId debe ser el ID de 11 caracteres del video.').optional(),
-    slidesUrl: z.url().optional(),
-    repoUrl: z.url().optional(),
+    slidesUrl: httpsUrl().optional(),
+    repoUrl: httpsUrl().optional(),
     summary: z.string().max(260, 'El resumen (summary) debe tener máximo 260 caracteres.'),
     duration: z.number().int().positive().optional(),
     featured: z.boolean().default(false),
@@ -35,10 +38,10 @@ const speakers = defineCollection({
     avatar: z.string().optional(),
     links: z
       .object({
-        linkedin: z.url().optional(),
-        github: z.url().optional(),
-        x: z.url().optional(),
-        web: z.url().optional(),
+        linkedin: httpsUrl().optional(),
+        github: httpsUrl().optional(),
+        x: httpsUrl().optional(),
+        web: httpsUrl().optional(),
       })
       .partial()
       .optional(),
@@ -52,7 +55,7 @@ const courses = defineCollection({
   schema: z.object({
     title: z.string(),
     provider: z.string(),
-    url: z.url(),
+    url: httpsUrl(),
     cost: z.enum(['free', 'paid', 'freemium']),
     level,
     language: z.enum(['es', 'en', 'multi']),

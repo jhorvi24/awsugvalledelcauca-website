@@ -79,7 +79,7 @@ for (const s of Array.isArray(speakers) ? speakers : []) {
   if (s.consentPublish !== false) warn(w, "consentPublish es true: confirma que hay consentimiento registrado");
   if (s.links) {
     for (const [k, v] of Object.entries(s.links)) {
-      if (!["linkedin", "github", "x"].includes(k)) err(w, `link desconocido "${k}"`);
+      if (!["linkedin", "github", "x", "web"].includes(k)) err(w, `link desconocido "${k}"`);
       if (!/^https:\/\//.test(v)) err(w, `link ${k} debe ser https`);
     }
   }

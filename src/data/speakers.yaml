@@ -3,17 +3,17 @@
 # y de los eventos de Meetup. Solo se incluyen datos que aparecen en esas fuentes.
 # consentPublish: false en todos los casos: aún no hay consentimiento explícito,
 # así que el sitio solo debe mostrar el nombre como crédito de la charla.
+# Bio, enlaces y avatar se agregan solo junto con consentPublish: true: el repo es
+# público, así que aquí tampoco guardamos datos de personas que no lo autorizaron.
 
 - id: julian-dario-luna
   name: "Julian Dario Luna"
   role: "Cloud Solutions Architect Lead"
-  bio: "AWS Community Builder."
   consentPublish: false
 
 - id: nathalie-chicaiza
   name: "Nathalie Chicaiza"
   role: "Senior Technical Project Manager"
-  links: { linkedin: "https://www.linkedin.com/in/nchicaizalizcano/" }
   consentPublish: false
 
 - id: claudia-izquierdo
@@ -35,7 +35,6 @@
 - id: daniel-vargas
   name: "Daniel Vargas"
   role: "Arquitecto de Soluciones y Consultor de Tecnología"
-  bio: "AWS Community Builder (Serverless) y ganador del AWS Golden Jacket."
   consentPublish: false
 
 - id: julian-castano
@@ -73,14 +72,12 @@
   name: "Sebastian Vasquez"
   role: "Technical Account Manager"
   company: "AWS"
-  bio: "AWS Serverless Specialist, 5X AWS Certified."
   consentPublish: false
 
 - id: jhon-robert-quintero
   name: "Jhon Robert Quintero Hurtado"
   role: "Principal Software Engineer"
   company: "Encora Inc."
-  bio: "AWS Community Builder, 6X AWS Certified."
   consentPublish: false
 
 - id: brayan-serna

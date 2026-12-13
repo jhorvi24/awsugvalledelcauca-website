@@ -71,6 +71,9 @@ jobs:
       - name: Actualizar eventos desde Meetup
         run: node scripts/fetch-events.mjs || echo "::warning::Feed de Meetup no disponible; se usa el events.json existente."
 
+      - name: Integridad del contenido
+        run: pnpm validate:content
+
       - name: Build (astro build + pagefind)
         run: pnpm build
         env:

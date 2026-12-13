@@ -3,6 +3,7 @@ import { Play, RotateCcw, Share2, Zap } from '@lucide/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DailyQuiz from '../../components/game/DailyQuiz.astro';
 import { loadQuiz } from '../quiz.json';
+import { LINKS } from '../../lib/site';
 
 const total = loadQuiz().length;
 ---
@@ -15,7 +16,8 @@ const total = loadQuiz().length;
     <h1>¿Cuánto sabes de AWS?</h1>
     <p>
       Una pregunta al día para mantener la racha, y un modo arcade para cuando quieras más.{' '}
-      {total > 0 && `${total} preguntas de EC2 a Bedrock, escritas por la comunidad.`}
+      {total > 0 && `${total} preguntas de EC2 a Bedrock.`} ¿Ves un error o tienes una pregunta buena?{' '}
+      <a href={LINKS.discussions} class="link" target="_blank" rel="noopener noreferrer">Propón una corrección</a>.
     </p>
   </header>
 

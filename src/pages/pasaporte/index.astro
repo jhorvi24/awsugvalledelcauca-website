@@ -16,7 +16,7 @@ const ways = Object.entries(ACTIONS)
   <div class="wrap pp">
     <section class="card-col" aria-labelledby="pp-title">
       <h1 id="pp-title" class="pp-title">Pasaporte Cloud</h1>
-      <article class="passport" data-passport aria-label="Tu credencial">
+      <article class="passport" data-passport aria-label="Tu credencial" data-pagefind-ignore>
         <div class="passport-bg grid-bg" aria-hidden="true"></div>
         <header class="passport-head">
           <span class="mono">AWS UG · Valle del Cauca</span>
@@ -54,7 +54,7 @@ const ways = Object.entries(ACTIONS)
         <button type="button" class="btn btn-sm" data-pp-export><Copy size={16} aria-hidden="true" /> Copiar código de respaldo</button>
         <button type="button" class="btn btn-sm btn-ghost" data-pp-import>Restaurar desde código</button>
       </div>
-      <dialog class="pp-restore" data-pp-restore aria-labelledby="pp-restore-title">
+      <dialog class="pp-restore" data-pp-restore aria-labelledby="pp-restore-title" data-pagefind-ignore>
         <div class="pp-restore-body">
           <h2 id="pp-restore-title" class="pp-restore-title">Restaurar desde código</h2>
           <div data-step="paste">
@@ -79,7 +79,7 @@ const ways = Object.entries(ACTIONS)
 
     <section aria-labelledby="badges-title">
       <h2 id="badges-title" class="pp-h2">Insignias</h2>
-      <ul class="badges" role="list">
+      <ul class="badges" role="list" data-pagefind-ignore>
         {
           BADGES.map((b) => (
             <li class="badge" data-badge={b.id} data-tone={b.tone}>
@@ -98,7 +98,7 @@ const ways = Object.entries(ACTIONS)
       </ul>
 
       <h2 class="pp-h2">Niveles</h2>
-      <ol class="ladder" role="list">
+      <ol class="ladder" role="list" data-pagefind-ignore>
         {
           LEVELS.map((l, i) => (
             <li data-ladder={i}>
@@ -111,7 +111,7 @@ const ways = Object.entries(ACTIONS)
       </ol>
 
       <h2 class="pp-h2">Cómo ganar XP</h2>
-      <ul class="ways" role="list">
+      <ul class="ways" role="list" data-pagefind-ignore>
         {
           ways.map((w) => (
             <li>

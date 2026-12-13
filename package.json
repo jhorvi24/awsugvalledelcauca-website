@@ -16,7 +16,8 @@
     "events": "node scripts/fetch-events.mjs",
     "validate:html": "html-validate \"dist/**/*.html\"",
     "validate:links": "linkinator dist --recurse --skip \"^https?://(?!localhost)\"",
-    "test": "astro check && pnpm build && pnpm validate:html",
+    "validate:content": "node scripts/validate-content.mjs",
+    "test": "pnpm validate:content && astro check && pnpm build && pnpm validate:html",
     "astro": "astro"
   },
   "dependencies": {

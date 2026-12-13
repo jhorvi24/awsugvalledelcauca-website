@@ -40,6 +40,9 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Integridad del contenido (speakers, slugs, quiz, URLs https)
+        run: pnpm validate:content
+
       - name: Astro check (tipos y esquemas de contenido)
         run: pnpm check
 

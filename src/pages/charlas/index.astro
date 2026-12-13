@@ -174,7 +174,7 @@ const withVideo = talks.filter((t) => t.data.youtubeId).length;
               style={`view-transition-name:cell-${t.id}`}
             >
               <TalkCard talk={t} speakerNames={names} headingLevel="h2" />
-              <span class="seen hex" title="Ya la viste" hidden data-seen>
+              <span class="seen hex" title="Ya la viste" hidden data-seen data-pagefind-ignore>
                 <Eye size={14} aria-hidden="true" />
                 <span class="sr-only-focusable">Ya la viste</span>
               </span>

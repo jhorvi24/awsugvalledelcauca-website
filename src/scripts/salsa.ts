@@ -1,4 +1,4 @@
-import { award, burst } from './passport-store';
+import { award, burst, toTopLayer } from './passport-store';
 
 /** Modo salsa: confeti, la interfaz baila 8 compases y un cencerro sintetizado (si hay audio). */
 export function salsaMode() {
@@ -11,6 +11,7 @@ export function salsaMode() {
   banner.setAttribute('role', 'status');
   banner.textContent = '¡Azúcar! Modo salsa activado';
   document.body.append(banner);
+  toTopLayer(banner);
   burst(140);
   // Con movimiento reducido no hay baile ni cencerro: solo el aviso y el XP
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

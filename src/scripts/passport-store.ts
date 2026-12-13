@@ -94,6 +94,14 @@ export function award(action: ActionId, key?: string, opts: { xp?: number; silen
    ------------------------------------------------------------------ */
 const canPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 
+/** Sube un elemento efímero a la capa superior para que no quede detrás de un <dialog> modal. */
+export function toTopLayer(el: HTMLElement) {
+  if (!canPopover) return;
+  el.classList.add('top-layer');
+  el.popover = 'manual';
+  el.showPopover();
+}
+
 function toastHost(): HTMLElement {
   let host = document.getElementById('xp-toasts');
   if (!host) {
@@ -143,7 +151,7 @@ function notify(d: ChangeDetail) {
     const b = BADGES.find((x) => x.id === id);
     if (b) {
       toast(
-        `<span class="xp-toast-hex hex" data-tone="${b.tone}">${esc(b.glyph)}</span><span><b>Insignia: ${esc(b.name)}</b><small>${esc(b.hint)}</small></span>`,
+        `<span class="xp-toast-hex hex" data-tone="${b.tone}" aria-hidden="true">${esc(b.glyph)}</span><span><b>Insignia desbloqueada: ${esc(b.name)}</b><small>${esc(b.earned)}</small></span>`,
         'lilac',
         4200,
       );
@@ -169,6 +177,7 @@ export function burst(n = 60, origin?: { x: number; y: number }) {
   c.width = innerWidth * dpr;
   c.height = innerHeight * dpr;
   document.body.append(c);
+  toTopLayer(c);
   const ctx = c.getContext('2d');
   if (!ctx) return c.remove();
   ctx.scale(dpr, dpr);
@@ -232,6 +241,7 @@ export function celebrate(title: string, subtitle: string) {
   el.setAttribute('role', 'alert');
   el.innerHTML = `<div class="levelup-card glass"><span class="levelup-kicker mono">Nivel nuevo</span><strong>${esc(title)}</strong><span>${esc(subtitle)}</span></div>`;
   document.body.append(el);
+  toTopLayer(el);
   requestAnimationFrame(() => el.classList.add('in'));
   window.setTimeout(() => {
     el.classList.remove('in');

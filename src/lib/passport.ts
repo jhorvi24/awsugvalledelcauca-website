@@ -20,6 +20,7 @@ export type ActionId =
   | 'watch_talk'
   | 'daily_correct'
   | 'daily_attempt'
+  | 'daily_streak'
   | 'arcade_correct'
   | 'arcade_finish'
   | 'roadmap_node'
@@ -44,7 +45,8 @@ export const ACTIONS: Record<ActionId, { xp: number; label: string; howTo: strin
   watch_talk: { xp: 25, label: 'Viste una charla', howTo: 'Mira una charla' },
   daily_correct: { xp: 30, label: 'Acertaste el reto del día', howTo: 'Acierta el reto del día' },
   daily_attempt: { xp: 10, label: 'Jugaste el reto del día', howTo: 'Juega el reto del día' },
-  arcade_correct: { xp: 5, label: 'Respuesta correcta', howTo: 'Responde bien en el modo arcade' },
+  daily_streak: { xp: 50, label: 'Bonus de racha', howTo: 'Mantén la racha del reto (10 XP por día, hasta 50)' },
+  arcade_correct: { xp: 5, label: 'Aciertos en el modo arcade', howTo: 'Responde bien en el modo arcade' },
   arcade_finish: { xp: 20, label: 'Terminaste una ronda arcade', howTo: 'Termina una ronda del modo arcade' },
   roadmap_node: { xp: 40, label: 'Completaste un hito del roadmap', howTo: 'Completa un hito del roadmap' },
   add_calendar: { xp: 15, label: 'Agendaste un evento', howTo: 'Agenda un evento en tu calendario' },
@@ -143,6 +145,8 @@ export type Badge = {
   id: string;
   name: string;
   hint: string;
+  /** Lo que se muestra al desbloquearla (en pasado) */
+  earned: string;
   /** color de acento del token */
   tone: 'cane' | 'signal' | 'accent' | 'lilac' | 'coral';
   glyph: string;
@@ -154,22 +158,22 @@ const count = (s: PassportState, prefix: string) => s.done.filter((d) => d.start
 export const SECTION_PATHS = ['/', '/eventos/', '/charlas/', '/roadmap/', '/cursos/', '/reto/', '/comunidad/', '/pasaporte/'];
 
 export const BADGES: readonly Badge[] = [
-  { id: 'aterrizaje', name: 'Aterrizaje', hint: 'Visita el sitio por primera vez.', tone: 'cane', glyph: '✦', test: (s) => count(s, 'visit:') >= 1 },
-  { id: 'explorador', name: 'Explorador total', hint: 'Recorre todas las secciones del sitio.', tone: 'signal', glyph: '⌖', test: (s) => SECTION_PATHS.every((p) => s.done.includes(`visit:${p}`)) },
-  { id: 'cinefilo', name: 'Cinéfilo cloud', hint: 'Mira 3 charlas grabadas.', tone: 'accent', glyph: '▶', test: (s) => count(s, 'watch_talk:') >= 3 },
-  { id: 'maraton', name: 'Maratón', hint: 'Mira 8 charlas grabadas.', tone: 'coral', glyph: '⏵⏵', test: (s) => count(s, 'watch_talk:') >= 8 },
-  { id: 'primer-reto', name: 'Primer reto', hint: 'Juega el reto del día.', tone: 'cane', glyph: '?', test: (s) => Object.keys(s.dailyHistory).length >= 1 },
-  { id: 'racha-3', name: 'Racha de 3', hint: 'Juega el reto 3 días seguidos.', tone: 'accent', glyph: '3', test: (s) => s.bestStreak >= 3 },
-  { id: 'racha-7', name: 'Semana perfecta', hint: 'Juega el reto 7 días seguidos.', tone: 'coral', glyph: '7', test: (s) => s.bestStreak >= 7 },
-  { id: 'arcade', name: 'Arcade 800', hint: 'Haz 800 puntos o más en el modo arcade.', tone: 'lilac', glyph: '★', test: (s) => s.arcadeBest >= 800 },
-  { id: 'ruta', name: 'En ruta', hint: 'Completa tu primer hito del roadmap.', tone: 'signal', glyph: '◆', test: (s) => s.roadmap.length >= 1 },
-  { id: 'ruta-5', name: 'Cinco hitos', hint: 'Completa 5 hitos del roadmap.', tone: 'lilac', glyph: '◆◆', test: (s) => s.roadmap.length >= 5 },
-  { id: 'agenda', name: 'Agenda lista', hint: 'Agrega un evento a tu calendario.', tone: 'cane', glyph: '◷', test: (s) => count(s, 'add_calendar') >= 1 },
-  { id: 'conector', name: 'Conector', hint: 'Síguenos en Meetup, YouTube y LinkedIn.', tone: 'signal', glyph: '⟷', test: (s) => ['join_meetup', 'follow_youtube', 'follow_linkedin'].every((k) => s.done.includes(k)) },
-  { id: 'speaker', name: 'Voz del Valle', hint: 'Propón una charla para un próximo evento.', tone: 'accent', glyph: '◉', test: (s) => s.done.includes('propose_talk') },
-  { id: 'hacker', name: 'Hacker del Valle', hint: 'Hay una terminal escondida. Prueba la tecla\u00a0`', tone: 'cane', glyph: '>_', test: (s) => s.done.includes('open_terminal') },
-  { id: 'salsero', name: 'Salsero', hint: '↑ ↑ ↓ ↓ ← → ← → B A', tone: 'coral', glyph: '♪', test: (s) => s.done.includes('konami') },
-  { id: 'curioso', name: 'Curioso', hint: 'El logo esconde algo si insistes.', tone: 'lilac', glyph: '⬡', test: (s) => s.done.includes('logo_tap') },
+  { id: 'aterrizaje', name: 'Aterrizaje', hint: 'Visita el sitio por primera vez.', earned: 'Llegaste al Valle.', tone: 'cane', glyph: '✦', test: (s) => count(s, 'visit:') >= 1 },
+  { id: 'explorador', name: 'Explorador total', hint: 'Recorre todas las secciones del sitio.', earned: 'Recorriste todas las secciones.', tone: 'signal', glyph: '⌖', test: (s) => SECTION_PATHS.every((p) => s.done.includes(`visit:${p}`)) },
+  { id: 'cinefilo', name: 'Cinéfilo cloud', hint: 'Mira 3 charlas grabadas.', earned: 'Viste 3 charlas grabadas.', tone: 'accent', glyph: '▶', test: (s) => count(s, 'watch_talk:') >= 3 },
+  { id: 'maraton', name: 'Maratón', hint: 'Mira 8 charlas grabadas.', earned: 'Viste 8 charlas grabadas.', tone: 'coral', glyph: '⏵⏵', test: (s) => count(s, 'watch_talk:') >= 8 },
+  { id: 'primer-reto', name: 'Primer reto', hint: 'Juega el reto del día.', earned: 'Jugaste tu primer reto del día.', tone: 'cane', glyph: '?', test: (s) => Object.keys(s.dailyHistory).length >= 1 },
+  { id: 'racha-3', name: 'Racha de 3', hint: 'Juega el reto 3 días seguidos.', earned: 'Jugaste el reto 3 días seguidos.', tone: 'accent', glyph: '3', test: (s) => s.bestStreak >= 3 },
+  { id: 'racha-7', name: 'Semana perfecta', hint: 'Juega el reto 7 días seguidos.', earned: 'Jugaste el reto 7 días seguidos.', tone: 'coral', glyph: '7', test: (s) => s.bestStreak >= 7 },
+  { id: 'arcade', name: 'Arcade 800', hint: 'Haz 800 puntos o más en el modo arcade.', earned: 'Hiciste 800 puntos en el modo arcade.', tone: 'lilac', glyph: '★', test: (s) => s.arcadeBest >= 800 },
+  { id: 'ruta', name: 'En ruta', hint: 'Completa tu primer hito del roadmap.', earned: 'Completaste tu primer hito del roadmap.', tone: 'signal', glyph: '◆', test: (s) => s.roadmap.length >= 1 },
+  { id: 'ruta-5', name: 'Cinco hitos', hint: 'Completa 5 hitos del roadmap.', earned: 'Completaste 5 hitos del roadmap.', tone: 'lilac', glyph: '◆◆', test: (s) => s.roadmap.length >= 5 },
+  { id: 'agenda', name: 'Agenda lista', hint: 'Agrega un evento a tu calendario.', earned: 'Agendaste un evento.', tone: 'cane', glyph: '◷', test: (s) => count(s, 'add_calendar') >= 1 },
+  { id: 'conector', name: 'Conector', hint: 'Síguenos en Meetup, YouTube y LinkedIn.', earned: 'Nos sigues en Meetup, YouTube y LinkedIn.', tone: 'signal', glyph: '⟷', test: (s) => ['join_meetup', 'follow_youtube', 'follow_linkedin'].every((k) => s.done.includes(k)) },
+  { id: 'speaker', name: 'Voz del Valle', hint: 'Propón una charla para un próximo evento.', earned: 'Abriste una propuesta de charla.', tone: 'accent', glyph: '◉', test: (s) => s.done.includes('propose_talk') },
+  { id: 'hacker', name: 'Hacker del Valle', hint: 'Hay una terminal escondida. Prueba la tecla\u00a0`', earned: 'Encontraste la terminal secreta.', tone: 'cane', glyph: '>_', test: (s) => s.done.includes('open_terminal') },
+  { id: 'salsero', name: 'Salsero', hint: '↑ ↑ ↓ ↓ ← → ← → B A, o búscalo en la paleta (⌘K)', earned: 'Desbloqueaste el modo salsa.', tone: 'coral', glyph: '♪', test: (s) => s.done.includes('konami') },
+  { id: 'curioso', name: 'Curioso', hint: 'El logo esconde algo si insistes.', earned: 'Descubriste el secreto del logo.', tone: 'lilac', glyph: '⬡', test: (s) => s.done.includes('logo_tap') },
 ];
 
 export function levelFor(xp: number) {

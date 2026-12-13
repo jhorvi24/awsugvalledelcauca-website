@@ -49,9 +49,11 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
         <span class="sr-only-focusable">AWS User Group Valle del Cauca: </span>
         {
           h1Words.map((w, i) => (
-            <span class="kw" style={`--i:${i}`}>
-              <span>{w}</span>
-            </span>
+            <>
+              <span class="kw" style={`--i:${i}`}>
+                <span>{w}</span>
+              </span>{' '}
+            </>
           ))
         }
       </h1>
@@ -797,8 +799,41 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
   }
 
   @media (max-width: 899px) {
+    .hero {
+      min-height: auto;
+    }
+
     .hero-inner {
-      padding-top: 350px;
+      align-self: start;
+      padding-top: 182px;
+    }
+
+    .hero-place {
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-sub {
+      margin-top: 1rem;
+      font-size: var(--text-base);
+    }
+
+    .hero-cta {
+      margin-top: 1.25rem;
+    }
+  }
+
+  /* Celulares bajos (iPhone SE): titular más compacto para que el CTA quede a la vista */
+  @media (max-width: 899px) and (max-height: 640px) {
+    .hero-inner {
+      padding-top: 150px;
+    }
+
+    .hero-title {
+      font-size: 2.25rem;
+    }
+
+    .hero-sub {
+      font-size: var(--text-sm);
     }
 
     .tm-next {

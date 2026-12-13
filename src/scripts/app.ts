@@ -43,7 +43,7 @@ document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-award]');
   if (!el) return;
   const action = el.dataset.award as ActionId;
-  if (action in ACTIONS) award(action, el.dataset.awardKey);
+  if (Object.hasOwn(ACTIONS, action)) award(action, el.dataset.awardKey);
 });
 
 /* ---------------- Tema ---------------- */

@@ -14,17 +14,21 @@ const { id, title, awardKey, vtName } = Astro.props;
 ---
 
 <div class="lyt" data-lyt={id} data-title={title} data-award-key={awardKey} style={vtName ? `view-transition-name:${vtName}` : undefined}>
-  <img
-    src={ytWebp(id, 'sddefault')}
-    srcset={ytSrcset(id, true)}
-    sizes="(max-width: 1023px) calc(100vw - 2rem), 60vw"
-    alt=""
-    width="1280"
-    height="720"
-    decoding="async"
-    fetchpriority="high"
-    data-lyt-img
-  />
+  <!-- 1280w solo en pantallas anchas: en móvil el DPR alto haría elegir maxres (~100 KB) para el LCP -->
+  <picture>
+    <source media="(min-width: 1024px)" srcset={ytSrcset(id, true)} sizes="60vw" />
+    <img
+      src={ytWebp(id, 'sddefault')}
+      srcset={ytSrcset(id)}
+      sizes="calc(100vw - 2rem)"
+      alt=""
+      width="1280"
+      height="720"
+      decoding="async"
+      fetchpriority="high"
+      data-lyt-img
+    />
+  </picture>
   <button type="button" class="lyt-play" aria-label={`Reproducir: ${title}`}>
     <span class="lyt-btn hex"><Play size={26} aria-hidden="true" /></span>
   </button>
@@ -38,6 +42,7 @@ const { id, title, awardKey, vtName } = Astro.props;
   const fallback = (img: HTMLImageElement) => {
     const hq = img.currentSrc.replace(/(maxresdefault|sddefault)/, 'hqdefault');
     if (hq === img.currentSrc) return;
+    img.closest('picture')?.querySelectorAll('source').forEach((s) => s.remove());
     img.removeAttribute('srcset');
     img.src = hq;
   };

@@ -25,6 +25,9 @@ async function loadIndex(): Promise<Item[]> {
 
 const goto = (url: string) => () => (location.href = url);
 
+/** El extracto de Pagefind trae etiquetas y entidades (&gt;); se pasa a texto plano antes de escaparlo. */
+const plainText = (html: string) => (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim();
+
 const COMMANDS: Item[] = [
   { type: 'ir a', title: 'Próximos eventos', run: goto('/eventos/'), keywords: 'meetup agenda calendario' },
   { type: 'ir a', title: 'Archivo de charlas', run: goto('/charlas/'), keywords: 'videos youtube' },
@@ -42,6 +45,7 @@ const COMMANDS: Item[] = [
     keywords: 'dark light modo',
   },
   { type: 'acción', title: 'Abrir terminal', run: () => import('./terminal').then((m) => m.openTerminal()), keywords: 'cli consola hacker' },
+  { type: 'secreto', title: '¿Te atreves? Modo salsa', run: () => import('./salsa').then((m) => m.salsaMode()), keywords: 'salsa konami baile secreto easter' },
   {
     type: 'acción',
     title: 'Charla al azar',
@@ -110,6 +114,7 @@ export async function openPalette() {
     selected = Math.min(selected, Math.max(0, current.length - 1));
     if (!current.length) {
       list.innerHTML = `<li class="palette-empty">Sin resultados para “${esc(input.value)}”. Prueba con un servicio: <b>lambda</b>, <b>bedrock</b>, <b>s3</b>…</li>`;
+      input.removeAttribute('aria-activedescendant');
       return;
     }
     let lastGroup = '';
@@ -159,7 +164,7 @@ export async function openPalette() {
       if (my !== seq) return;
       const extra = top
         .filter((d) => !ranked.some((r) => r.url === d.url))
-        .map<Item>((d) => ({ type: 'contenido', title: d.meta.title ?? d.url, url: d.url, hint: d.excerpt.replace(/<[^>]+>/g, '').slice(0, 80) }));
+        .map<Item>((d) => ({ type: 'contenido', title: d.meta.title ?? d.url, url: d.url, hint: plainText(d.excerpt).slice(0, 80) }));
       render(ranked, extra);
     }
   };

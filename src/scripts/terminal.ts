@@ -97,7 +97,9 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
   cd: {
     help: 'ir a una sección (cd charlas)',
     run: (a) => {
-      const to = SECTIONS[(a[0] ?? '').replace(/\/$/, '')];
+      const key = (a[0] ?? '').replace(/\/$/, '');
+      // Object.hasOwn: "cd __proto__" no debe tratarse como una sección
+      const to = Object.hasOwn(SECTIONS, key) ? SECTIONS[key] : undefined;
       if (!to) return typeOut([`<span class="t-err">cd: no existe "${esc(a[0] ?? '')}"</span>. Prueba <span class="t-sig">ls</span>.`]);
       print(`<span class="t-dim">navegando a ${to}…</span>`);
       setTimeout(() => (location.href = to), 300);
@@ -190,7 +192,8 @@ async function exec(line: string) {
   history.push(raw);
   hIdx = history.length;
   const [cmd, ...args] = raw.split(/\s+/);
-  const c = COMMANDS[(cmd ?? '').toLowerCase()];
+  const name = (cmd ?? '').toLowerCase();
+  const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!c) {
     print(`<span class="t-err">comando no encontrado: ${esc(cmd ?? '')}</span>. Escribe <span class="t-sig">help</span>.`);
     return;
