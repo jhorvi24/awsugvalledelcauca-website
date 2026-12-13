@@ -67,7 +67,13 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
         </a>
         <a href="#reto" class="btn">Juega el reto de hoy</a>
       </div>
-      <p class="hero-hint mono" aria-hidden="true"><span data-ping-hint>Haz clic en la red para enviar paquetes entre ciudades</span></p>
+      <div class="hero-hint mono">
+        <span data-ping-hint aria-live="polite"><span class="hint-verb">Haz clic</span> en la red para enviar paquetes entre ciudades</span>
+        <span class="hero-controls">
+          <button type="button" class="hint-btn" data-ping-random>Enviar paquete</button>
+          <button type="button" class="hint-btn" data-hero-pause aria-pressed="false">Pausar animación</button>
+        </span>
+      </div>
     </div>
 
     <div class="wrap telemetry-wrap">
@@ -286,9 +292,28 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
 
   const canvas = document.querySelector<HTMLCanvasElement>('[data-network]');
   const hint = document.querySelector<HTMLElement>('[data-ping-hint]');
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const pauseBtn = document.querySelector<HTMLButtonElement>('[data-hero-pause]');
+  if (matchMedia('(pointer: coarse)').matches) {
+    const verb = hint?.querySelector('.hint-verb');
+    if (verb) verb.textContent = 'Toca';
+  }
   if (canvas) {
-    mountNetwork(canvas, (n) => {
-      if (hint) hint.textContent = n < 10 ? `Paquetes enviados: ${n}. Llega a 10.` : `Paquetes enviados: ${n}. La red del Valle te responde.`;
+    const net = mountNetwork(
+      canvas,
+      (n) => {
+        if (hint) hint.textContent = n < 10 ? `Paquetes enviados: ${n}. Llega a 10.` : `Paquetes enviados: ${n}. La red del Valle te responde.`;
+      },
+      // La aurora de fondo se detiene junto con la red (fuera de pantalla, pestaña oculta o en pausa)
+      (running) => hero?.classList.toggle('is-still', !running),
+    );
+    document.querySelector('[data-ping-random]')?.addEventListener('click', () => net?.pingRandom());
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) pauseBtn?.remove();
+    pauseBtn?.addEventListener('click', () => {
+      const paused = pauseBtn.getAttribute('aria-pressed') !== 'true';
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      pauseBtn.textContent = paused ? 'Reanudar animación' : 'Pausar animación';
+      net?.setPaused(paused);
     });
   }
 
@@ -438,7 +463,48 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
     animation: fade-up 800ms var(--ease-out) 1100ms both;
   }
 
-  .hero-hint::before {
+  .hero-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+  }
+
+  .hero-controls {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .hint-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--bg) 70%, transparent);
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      color var(--dur-state),
+      border-color var(--dur-state);
+  }
+
+  .hint-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  @media (pointer: coarse) {
+    .hint-btn {
+      min-height: 44px;
+    }
+  }
+
+  .hero.is-still::before {
+    animation-play-state: paused;
+  }
+
+  [data-ping-hint]::before {
     content: '';
     display: inline-block;
     width: 8px;
@@ -585,7 +651,8 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
     align-items: center;
     gap: 6px;
     margin-top: auto;
-    padding-top: 8px;
+    padding-block: 10px;
+    min-height: 44px;
     color: var(--signal);
     font-weight: 600;
     font-size: var(--text-sm);

@@ -6,11 +6,11 @@
     <div class="term-bar">
       <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="mono">ugvalle@cali: ~</span>
-      <form method="dialog"><button type="submit" class="term-close" aria-label="Cerrar terminal">×</button></form>
+      <form method="dialog" class="term-close-form"><button type="submit" class="term-close" aria-label="Cerrar terminal">×</button></form>
     </div>
     <div class="term-out mono" data-term-out role="log" aria-live="polite"></div>
     <form class="term-line mono" data-term-form>
-      <label for="term-input" class="term-prompt">❯</label>
+      <label for="term-input" class="term-prompt"><span aria-hidden="true">❯</span><span class="sr-only">Comando</span></label>
       <input id="term-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" data-term-input />
       <button type="submit" class="term-run">Ejecutar</button>
     </form>
@@ -89,10 +89,15 @@
     background: #7cf5a8;
   }
 
-  .term-close {
+  .term-close-form {
     margin-left: auto;
-    width: 28px;
-    height: 28px;
+  }
+
+  .term-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -100,6 +105,13 @@
     font-size: 20px;
     cursor: pointer;
   }
+  @media (pointer: coarse) {
+    .term-close {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
 
   .term-close:hover {
     background: rgb(255 255 255 / 0.06);

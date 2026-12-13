@@ -52,7 +52,7 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
         </span>
       </a>
 
-      <button type="button" class="tool theme-btn" data-theme-toggle aria-label="Cambiar entre tema claro y oscuro">
+      <button type="button" class="tool theme-btn" data-theme-toggle aria-label="Tema claro" aria-pressed="false">
         <Sun size={18} class="i-sun" aria-hidden="true" />
         <Moon size={18} class="i-moon" aria-hidden="true" />
       </button>
@@ -63,27 +63,29 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
     </div>
   </nav>
 
-  <div id="mobile-menu" class="mobile-menu" data-menu hidden>
+  <div id="mobile-menu" class="mobile-menu" data-menu role="dialog" aria-modal="true" aria-label="Menú" hidden>
     <div class="mobile-inner wrap">
       <button type="button" class="tool menu-close" data-menu-close aria-label="Cerrar menú">
         <X size={22} aria-hidden="true" />
       </button>
+      <nav aria-label="Menú principal">
       <ul role="list">
-        <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
+        <li>
+          <button type="button" class="menu-search" data-open-palette data-menu-search><Search size={20} aria-hidden="true" /> Buscar en el sitio</button>
+        </li>
+        <li style="--i:1"><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
         {
           NAV.map((item, i) => (
-            <li style={`--i:${i + 1}`}>
+            <li style={`--i:${i + 2}`}>
               <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
                 {item.label}
               </a>
             </li>
           ))
         }
-        <li style="--i:7"><a href="/pasaporte/">Mi pasaporte</a></li>
-        <li style="--i:8">
-          <button type="button" class="menu-search" data-open-palette data-menu-search><Search size={20} aria-hidden="true" /> Buscar en el sitio</button>
-        </li>
+        <li style="--i:8"><a href="/pasaporte/">Mi pasaporte</a></li>
       </ul>
+      </nav>
       <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
         <BrandIcon name="meetup" size={18} /> Únete en Meetup
       </a>
@@ -214,6 +216,13 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
       background-color var(--dur-state),
       border-color var(--dur-state);
   }
+  @media (pointer: coarse) {
+    .tool {
+      min-width: 44px;
+      height: 44px;
+    }
+  }
+
 
   .tool:hover {
     color: var(--text);
@@ -402,6 +411,18 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
 
   .mobile-menu li a[aria-current='page'] {
     color: var(--accent);
+  }
+
+  /* Celulares bajos: que «Únete en Meetup» quepa sin hacer scroll */
+  @media (max-height: 760px) {
+    .mobile-inner {
+      gap: 1.25rem;
+    }
+
+    .mobile-menu li a {
+      padding: 6px 0;
+      font-size: var(--text-2xl);
+    }
   }
 
   @keyframes menu-in {

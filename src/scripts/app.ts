@@ -1,5 +1,5 @@
 import { ACTIONS, SECTION_PATHS, levelFor, type ActionId } from '../lib/passport';
-import { award, getPassport, onPassportChange } from './passport-store';
+import { award, getPassport, onPassportChange, toast } from './passport-store';
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -35,7 +35,19 @@ window.addEventListener('storage', (e) => e.key === 'ugv:passport:v1' && locatio
 /* ---------------- XP por visitar secciones ---------------- */
 const path = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
 if (SECTION_PATHS.includes(path)) {
-  window.setTimeout(() => award('visit', path), 1100);
+  // Cuando el navegador queda libre: el toast y el recálculo de insignias no compiten con la carga
+  const visit = () => {
+    const first = getPassport().done.length === 0;
+    award('visit', path);
+    if (first) {
+      window.setTimeout(
+        () => toast('<b>Empezaste tu Pasaporte Cloud</b><span>Tu XP y tus insignias están en el hexágono de arriba.</span>', 'signal', 5200),
+        900,
+      );
+    }
+  };
+  const later = () => ('requestIdleCallback' in window ? requestIdleCallback(visit, { timeout: 2500 }) : setTimeout(visit, 300));
+  window.setTimeout(later, 900);
 }
 
 /* ---------------- Clics que otorgan XP: data-award="accion" [data-award-key] ---------------- */
@@ -47,6 +59,11 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------------- Tema ---------------- */
+const syncThemeBtn = () =>
+  document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light')));
+syncThemeBtn();
+window.addEventListener('theme:change', syncThemeBtn);
+
 document.addEventListener('click', (e) => {
   if (!(e.target as Element).closest('[data-theme-toggle]')) return;
   const root = document.documentElement;

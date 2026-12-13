@@ -115,6 +115,11 @@
     scrollbar-color: var(--border-strong) transparent;
   }
 
+  /* El roadmap tiene además las pestañas fijas: el foco no debe quedar debajo (WCAG 2.4.11) */
+  html:has(.rm-tabs) {
+    scroll-padding-top: calc(var(--nav-h) + 110px);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -377,6 +382,26 @@
     min-height: 36px;
     padding: 0.45em 0.95em;
     font-size: var(--text-xs);
+  }
+
+  /* Pantallas táctiles: objetivos de al menos 44 px. Los chips conservan su tamaño visual
+     y amplían el área de toque con un pseudo-elemento invisible. */
+  @media (pointer: coarse) {
+    .btn-sm {
+      min-height: 44px;
+    }
+
+    a.chip,
+    button.chip {
+      position: relative;
+    }
+
+    a.chip::after,
+    button.chip::after {
+      content: '';
+      position: absolute;
+      inset: -8px -3px;
+    }
   }
 
   .btn svg {

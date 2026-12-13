@@ -281,12 +281,37 @@ const graph = tracks.map((t) => ({
   const io = new IntersectionObserver(
     (entries) => {
       for (const en of entries) {
-        if (en.isIntersecting) tabs.forEach((t) => t.toggleAttribute('aria-current', t.dataset.tab === (en.target as HTMLElement).dataset.track));
+        if (!en.isIntersecting) continue;
+        tabs.forEach((t) => {
+          const on = t.dataset.tab === (en.target as HTMLElement).dataset.track;
+          if (on) {
+            t.setAttribute('aria-current', 'true');
+            // En móvil la lista se desplaza: que la pestaña activa quede a la vista
+            const ul = t.closest('ul');
+            if (ul && ul.scrollWidth > ul.clientWidth) {
+              const left = t.offsetLeft - (ul.clientWidth - t.offsetWidth) / 2;
+              ul.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }
+          } else t.removeAttribute('aria-current');
+        });
       }
     },
     { rootMargin: '-40% 0px -55% 0px' },
   );
   document.querySelectorAll('[data-track]').forEach((s) => io.observe(s));
+
+  // Degradado en los bordes de la lista de pestañas cuando hay más contenido a los lados
+  const tabList = document.querySelector<HTMLElement>('.rm-tabs ul');
+  if (tabList) {
+    const edges = () => {
+      const max = tabList.scrollWidth - tabList.clientWidth;
+      tabList.classList.toggle('fade-l', tabList.scrollLeft > 4);
+      tabList.classList.toggle('fade-r', tabList.scrollLeft < max - 4);
+    };
+    tabList.addEventListener('scroll', edges, { passive: true });
+    new ResizeObserver(edges).observe(tabList);
+    edges();
+  }
 
   // Abrir el detalle al llegar por ancla
   const openHash = () => {
@@ -411,6 +436,17 @@ const graph = tracks.map((t) => ({
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     scrollbar-width: none;
+    --fl: #000;
+    --fr: #000;
+    mask-image: linear-gradient(90deg, var(--fl), #000 28px, #000 calc(100% - 28px), var(--fr));
+  }
+
+  .rm-tabs ul.fade-l {
+    --fl: transparent;
+  }
+
+  .rm-tabs ul.fade-r {
+    --fr: transparent;
   }
 
   .rm-tab {
@@ -553,14 +589,16 @@ const graph = tracks.map((t) => ({
     display: block;
   }
 
+  /* Solo transform (se compone en la GPU); el resplandor es fijo para no recalcular
+     estilos 60 veces por segundo mientras la página está abierta */
   .station.is-next .station-hex {
+    filter: drop-shadow(0 0 8px var(--tc));
     animation: beacon 1.8s ease-in-out infinite;
   }
 
   @keyframes beacon {
     50% {
       transform: scale(1.1);
-      filter: drop-shadow(0 0 10px var(--tc));
     }
   }
 
@@ -614,6 +652,7 @@ const graph = tracks.map((t) => ({
 
   .station-more summary {
     cursor: pointer;
+    padding-block: 10px;
     color: var(--signal);
     font-size: var(--text-sm);
     font-weight: 600;

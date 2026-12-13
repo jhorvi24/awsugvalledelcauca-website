@@ -195,7 +195,17 @@ jobs:
               --cache-control "${CACHE_HTML}"
           fi
 
-      # 5) HTML, XML (sitemap, rss), txt (robots, llms), json y el resto.
+      # 5a) Imágenes fuera de _astro/assets/pagefind (favicons, og): sin hash y cambian poco → 7 días.
+      - name: Sync imágenes de la raíz
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}" \
+            --exclude "*" \
+            --include "*.png" --include "*.ico" --include "*.svg" \
+            --exclude "_astro/*" --exclude "assets/*" --exclude "pagefind/*" \
+            --cache-control "${CACHE_ASSETS}"
+
+      # 5b) HTML, XML (sitemap, rss), txt (robots, llms), json y el resto.
       - name: Sync HTML y contenido (revalidar)
         if: steps.changes.outputs.changed == 'true'
         run: |
@@ -203,6 +213,7 @@ jobs:
             --exclude "_astro/*" \
             --exclude "assets/*" \
             --exclude "pagefind/*" \
+            --exclude "*.png" --exclude "*.ico" --exclude "*.svg" \
             --cache-control "${CACHE_HTML}"
 
       # 6) Borrado de huérfanos (archivos que ya no existen en dist/).

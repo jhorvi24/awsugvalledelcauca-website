@@ -29,7 +29,7 @@ const ways = Object.entries(ACTIONS)
           <div class="pp-id">
             <label class="pp-callsign">
               <span class="sr-only-focusable">Tu callsign</span>
-              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="Ponle nombre a tu pasaporte" spellcheck="false" autocomplete="off" />
+              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="Ponle un nombre" spellcheck="false" autocomplete="off" />
               <Pencil size={15} aria-hidden="true" />
             </label>
             <p class="pp-level" data-pp-level>Semilla de caña</p>
@@ -164,7 +164,8 @@ const ways = Object.entries(ACTIONS)
     document.querySelectorAll<HTMLElement>('[data-ladder]').forEach((el) => {
       const i = Number(el.dataset.ladder);
       el.classList.toggle('reached', i <= lv.index);
-      el.toggleAttribute('aria-current', i === lv.index);
+      if (i === lv.index) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
     });
   }
 
@@ -391,7 +392,11 @@ const ways = Object.entries(ACTIONS)
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
       align-items: start;
     }
+  }
 
+  /* Fija la credencial solo si la columna entera cabe en pantalla: si no, las acciones
+     y la nota de privacidad quedarían cortadas mientras se hace scroll */
+  @media (min-width: 1040px) and (min-height: 940px) {
     .card-col {
       position: sticky;
       top: calc(var(--nav-h) + 28px);
@@ -733,6 +738,11 @@ const ways = Object.entries(ACTIONS)
 
   .badge.on .badge-glyph {
     opacity: 1;
+  }
+
+  /* En claro los tonos son oscuros: el glifo va en blanco para no perderse */
+  :global([data-theme='light']) .badge.on .badge-hex {
+    color: #fff;
   }
 
   .badge.on :global(.badge-lock) {

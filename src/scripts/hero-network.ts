@@ -5,9 +5,20 @@ type N = { id: string; name: string; bx: number; by: number; x: number; y: numbe
 type Packet = { a: N; b: N; t: number; speed: number; color: string };
 type Ripple = { x: number; y: number; r: number; life: number; color: string };
 
-export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number) => void) {
+export type NetworkControl = {
+  /** Envía paquetes desde un nodo al azar (alternativa de teclado al clic en el canvas). */
+  pingRandom: () => void;
+  /** Pausa o reanuda la animación (WCAG 2.2.2). */
+  setPaused: (paused: boolean) => void;
+};
+
+export function mountNetwork(
+  canvas: HTMLCanvasElement,
+  onPing?: (count: number) => void,
+  onRunning?: (running: boolean) => void,
+): NetworkControl | undefined {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return undefined;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 0;
   let H = 0;
@@ -304,23 +315,33 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
     packets[packets.length - 1]!.t = Math.random();
   }
 
+  const pingRandom = () => {
+    const n = nodes[Math.floor(Math.random() * nodes.length)];
+    if (!n) return;
+    ping(n.x, n.y);
+    if (reduced || !running) draw(16, performance.now());
+  };
+
   if (reduced) {
     draw(16, performance.now());
-    return;
+    return { pingRandom, setPaused: () => {} };
   }
 
   // Corre solo si está en pantalla, la pestaña visible y la carga inicial ya terminó
   let inView = false;
   let ready = false;
+  let paused = false;
   const sync = () => {
-    const should = ready && inView && document.visibilityState === 'visible';
+    const should = ready && inView && !paused && document.visibilityState === 'visible';
     if (should && !running) {
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
+      onRunning?.(true);
     } else if (!should && running) {
       running = false;
       cancelAnimationFrame(raf);
+      onRunning?.(false);
     }
   };
   new IntersectionObserver(([en]) => {
@@ -337,4 +358,12 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
   };
   if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
   else setTimeout(start, 300);
+
+  return {
+    pingRandom,
+    setPaused: (p) => {
+      paused = p;
+      sync();
+    },
+  };
 }

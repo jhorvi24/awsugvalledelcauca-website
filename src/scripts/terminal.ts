@@ -1,4 +1,4 @@
-import { BADGES, DEFAULT_CALLSIGN, levelFor } from '../lib/passport';
+import { BADGES, cleanCallsign, DEFAULT_CALLSIGN, levelFor } from '../lib/passport';
 import { award, getPassport } from './passport-store';
 
 type Item = { type: string; title: string; url?: string; hint?: string; date?: string };
@@ -149,7 +149,8 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
   callsign: {
     help: 'ponle nombre a tu pasaporte (callsign ana-dev)',
     run: async (a) => {
-      const name = (a.join('-') || '').replace(/[^\w-]/g, '').slice(0, 24);
+      // Mismo formato que el campo del pasaporte (acepta tildes y ñ)
+      const name = cleanCallsign(a.join('-')).replace(/^-+|-+$/g, '');
       if (!name) return typeOut(['Uso: <span class="t-sig">callsign tu-nombre</span>']);
       const { updatePassport } = await import('./passport-store');
       updatePassport((s) => {
@@ -228,11 +229,12 @@ export function openTerminal() {
         e.preventDefault();
         hIdx = Math.min(history.length, hIdx + 1);
         input.value = history[hIdx] ?? '';
-      } else if (e.key === 'Tab') {
-        e.preventDefault();
+      } else if (e.key === 'Tab' && !e.shiftKey && input.value.trim()) {
+        // Autocompletar solo con algo escrito: con el campo vacío, Tab mueve el foco a los botones
         const v = input.value.toLowerCase();
         const pool = v.startsWith('cd ') ? Object.keys(SECTIONS).map((s) => `cd ${s}`) : Object.keys(COMMANDS);
         const m = pool.filter((k) => k.startsWith(v));
+        if (m.length) e.preventDefault();
         if (m.length === 1) input.value = `${m[0]} `;
         else if (m.length > 1) print(`<span class="t-dim">${m.join('  ')}</span>`);
       } else if (e.key === 'l' && e.ctrlKey) {
