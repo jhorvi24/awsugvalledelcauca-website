@@ -17,7 +17,8 @@
     "validate:html": "html-validate \"dist/**/*.html\"",
     "validate:links": "linkinator dist --recurse --skip \"^https?://(?!localhost)\"",
     "validate:content": "node scripts/validate-content.mjs",
-    "test": "pnpm validate:content && astro check && pnpm build && pnpm validate:html",
+    "validate:csp": "node scripts/check-csp-hashes.mjs",
+    "test": "pnpm validate:content && astro check && pnpm build && pnpm validate:html && pnpm validate:csp",
     "astro": "astro"
   },
   "dependencies": {

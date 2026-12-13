@@ -20,7 +20,8 @@ pnpm dev                 # http://localhost:4321
 pnpm build               # astro build + pagefind --site dist (la búsqueda solo funciona tras el build)
 pnpm preview             # sirve dist/
 pnpm check               # astro check (tipos y diagnósticos de .astro)
-pnpm test                # check + build + html-validate sobre dist (es el gate de CI y deploy)
+pnpm test                # contenido + check + build + html-validate + CSP (es el gate de CI y deploy)
+pnpm validate:csp        # todo <script> inline de dist/ debe tener su hash en la CSP de terraform/main.tf
 node scripts/validate-content.mjs   # integridad cruzada: speakers referenciados, slugs, quiz, roadmap
 node scripts/fetch-events.mjs       # regenera src/data/events.json desde el iCal de Meetup
 node scripts/generate-social.mjs    # regenera og-default.png, apple-touch-icon.png y favicon (usa sharp)

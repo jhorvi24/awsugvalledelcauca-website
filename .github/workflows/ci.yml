@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -58,6 +60,9 @@ jobs:
 
       - name: Validar HTML generado
         run: pnpm exec html-validate "dist/**/*.html"
+
+      - name: CSP (scripts inline con hash autorizado en Terraform)
+        run: pnpm validate:csp
 
       # `astro preview` sirve dist/ igual que producción (index de
       # directorios y 404.html). Queda en segundo plano para los pasos
@@ -112,6 +117,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
@@ -124,7 +131,8 @@ jobs:
         continue-on-error: true
 
       - name: Terraform init
-        run: terraform init -backend=false
+        # El lockfile versionado fija versión y hashes del provider
+        run: terraform init -backend=false -lockfile=readonly
 
       - name: Terraform validate
         id: validate
@@ -165,7 +173,7 @@ jobs:
                 ? '_El `terraform plan` se omitió (no hay `AWS_PLAN_ROLE_ARN` configurado)._'
                 : '_Revisa el detalle del plan en los logs del job antes de aprobar._',
             ].join('\n');
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,

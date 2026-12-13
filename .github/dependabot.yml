@@ -1,4 +1,4 @@
-# Mantiene al día las acciones fijadas por SHA (y el comentario con su versión).
+# Mantiene al día las acciones fijadas por SHA, las dependencias de npm y el provider de Terraform.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,3 +10,22 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      astro-y-build:
+        patterns: ['*']
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: terraform
+    directory: /terraform
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: infra

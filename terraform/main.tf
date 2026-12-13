@@ -70,17 +70,9 @@ resource "aws_s3_bucket" "website" {
   }
 }
 
-resource "aws_s3_bucket_website_configuration" "website" {
-  bucket = aws_s3_bucket.website.id
-
-  index_document {
-    suffix = "index.html"
-  }
-
-  error_document {
-    key = "index.html"
-  }
-}
+# Sin aws_s3_bucket_website_configuration: CloudFront entra por el endpoint REST
+# regional con OAC (bucket privado). El hosting web de S3 no se usa y abria una
+# segunda forma de servir el contenido.
 
 resource "aws_s3_bucket_versioning" "website" {
   bucket = aws_s3_bucket.website.id
@@ -171,6 +163,22 @@ resource "aws_s3_bucket_policy" "website" {
             "AWS:SourceArn" = aws_cloudfront_distribution.website.arn
           }
         }
+      },
+      {
+        # Cualquier acceso al bucket por HTTP plano se rechaza (CloudFront y el CLI usan HTTPS)
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.website.arn,
+          "${aws_s3_bucket.website.arn}/*",
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
       }
     ]
   })
@@ -219,16 +227,17 @@ locals {
   # Content-Security-Policy (modo Report-Only). Cada origen esta justificado:
   csp_directives = [
     "default-src 'self'",
-    # script-src:
-    #   'unsafe-inline'      -> Astro inyecta scripts inline pequenos (hidratacion
-    #                           de islands y el script anti-flash del tema).
+    # script-src (sin 'unsafe-inline'):
+    #   sha256-...           -> unico script inline: el anti-flash del tema (BaseLayout).
+    #                           Si se edita, `node scripts/check-csp-hashes.mjs --print`
+    #                           da el hash nuevo; el CI falla si no coincide.
     #   'wasm-unsafe-eval'   -> Pagefind (busqueda) compila su indice en WebAssembly.
     #   GoatCounter se sirve desde /assets/js (copia local revisada): no hace falta gc.zgo.at.
     #   https://giscus.app   -> client.js de giscus (comentarios de charlas).
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://giscus.app",
-    # style-src: 'unsafe-inline' para estilos inline de Astro/Tailwind y el
-    # <style> que giscus inyecta para dimensionar su iframe.
-    "style-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'sha256-9XSDpbwYd6FAQukmuDDqumHhXNUhYWX+sj/Ee/hlFzs=' 'wasm-unsafe-eval' https://giscus.app",
+    # style-src: 'unsafe-inline' por los atributos style de Astro/Tailwind (riesgo bajo:
+    # no ejecuta codigo). https://giscus.app -> client.js agrega su default.css con <link>.
+    "style-src 'self' 'unsafe-inline' https://giscus.app",
     # img-src:
     #   data:                               -> SVG/placeholder inline.
     #   https://i.ytimg.com                 -> miniaturas del embed lite de YouTube.

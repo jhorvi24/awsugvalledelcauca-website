@@ -54,6 +54,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -94,6 +96,9 @@ jobs:
 
       - name: Validar HTML generado
         run: pnpm exec html-validate "dist/**/*.html"
+
+      - name: CSP (scripts inline con hash autorizado en Terraform)
+        run: pnpm validate:csp
 
       - name: Subir artefacto dist/
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -235,9 +240,11 @@ jobs:
       - name: Invalidar cache de CloudFront
         if: steps.changes.outputs.changed == 'true'
         id: invalidation
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
-            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --distribution-id "$DISTRIBUTION_ID" \
             --paths "/*" \
             --query 'Invalidation.Id' \
             --output text)
@@ -246,10 +253,13 @@ jobs:
 
       - name: Esperar a que la invalidación termine
         if: steps.changes.outputs.changed == 'true'
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+          INVALIDATION_ID: ${{ steps.invalidation.outputs.id }}
         run: |
           aws cloudfront wait invalidation-completed \
-            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
-            --id "${{ steps.invalidation.outputs.id }}"
+            --distribution-id "$DISTRIBUTION_ID" \
+            --id "$INVALIDATION_ID"
 
       - name: Resumen del despliegue
         run: |

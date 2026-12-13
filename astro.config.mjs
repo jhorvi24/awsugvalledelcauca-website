@@ -23,5 +23,9 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    // Nada de assets incrustados: scripts pequeños y subsets de fuentes salen como archivos.
+    // Así la CSP no necesita 'unsafe-inline' en script-src ni data: en font-src
+    // (el único script inline que queda es el anti-flash del tema, con hash fijo).
+    build: { assetsInlineLimit: 0 },
   },
 });

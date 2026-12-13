@@ -69,17 +69,26 @@ Los cambios de Terraform son compatibles con el sitio viejo: es una sola `index.
    ```bash
    git checkout feat/v2-community-hub
    cd terraform
-   terraform init
+   # El lockfile ahora está versionado. Si tenías uno local sin versionar, git pedirá
+   # moverlo antes del checkout: renómbralo (mv .terraform.lock.hcl /tmp/) y vuelve a intentar.
+   terraform init -upgrade
    terraform plan    # revisa el resumen esperado, abajo
    terraform apply
    ```
-   Plan esperado: **3 to add, 2 to change, 0 to destroy**.
+   Plan esperado: **3 to add, 4 to change, 1 to destroy**.
    - add: `aws_cloudfront_function.url_rewrite`, `aws_cloudfront_response_headers_policy.security`, `aws_s3_bucket_lifecycle_configuration.website`
-   - change (in-place): `aws_cloudfront_distribution.website` (behaviors, cache policy, errores 404, HTTP/3, función) y `aws_s3_bucket.website` (`force_destroy` pasa a `false`; solo cambia un atributo de Terraform, no toca el contenido)
+   - change (in-place):
+     - `aws_cloudfront_distribution.website` (behaviors, cache policy, errores 404, HTTP/3, función)
+     - `aws_s3_bucket.website` (`force_destroy` pasa a `false`; solo cambia un atributo de Terraform, no toca el contenido)
+     - `aws_s3_bucket_policy.website` (nueva regla `DenyInsecureTransport`: nada por HTTP plano)
+     - `aws_iam_role.github_actions_deploy` (el `sub` de OIDC fija los IDs numéricos del repo y del owner, contra repo-jacking)
+   - destroy: **solo** `aws_s3_bucket_website_configuration.website`. Es el hosting web de S3, que no se usa: CloudFront entra por el endpoint REST con OAC. Borrarlo no toca los archivos.
 
    El bucket tiene `lifecycle { prevent_destroy = true }`: cualquier plan que intente destruirlo o recrearlo falla a propósito. Si algún día hay que eliminarlo de verdad, quita ese bloque en un PR aparte y revisado.
 
-   Si el plan muestra `destroy` o `must be replaced` en el bucket o en la distribución, **detente** y revisa.
+   Si el plan muestra `destroy` o `must be replaced` en cualquier otro recurso (en especial el bucket o la distribución), **detente** y revisa.
+
+   Si el repo cambia de dueño o se recrea, actualiza `github_owner_id` y `github_repository_id` en `terraform.tfvars` (`gh api repos/OWNER/REPO --jq '.owner.id, .id'`) antes de aplicar, o el deploy no podrá asumir el rol.
 3. **Espera a que la distribución quede `Deployed`** (5–10 min):
    `aws cloudfront wait distribution-deployed --id "$(terraform output -raw cloudfront_distribution_id)"`
 4. **Configura las variables y secrets opcionales** de la tabla anterior.
@@ -98,6 +107,8 @@ Los cambios de Terraform son compatibles con el sitio viejo: es una sola `index.
 
 Hoy la cabecera es `Content-Security-Policy-Report-Only`: el navegador **reporta** en la consola lo que bloquearía, pero no bloquea nada. Cada origen permitido está justificado en `terraform/main.tf` (`local.csp_directives`).
 
+`script-src` ya **no** lleva `'unsafe-inline'`. Astro compila con `assetsInlineLimit: 0`, así que el único script inline es el anti-flash del tema y va autorizado por su hash. `pnpm validate:csp` (también en CI y deploy) falla si aparece un script inline sin hash autorizado; si editas el anti-flash de `BaseLayout.astro`, `node scripts/check-csp-hashes.mjs --print` te da el hash nuevo para `main.tf`. Probada en modo bloqueante con Playwright en todas las páginas, la búsqueda, la terminal y el video: 0 violaciones. Giscus queda por verificar con las variables reales (su `client.js` carga `https://giscus.app/default.css`, ya permitido en `style-src`).
+
 1. Navega por home, `/charlas/<una charla>` (con giscus y video), `/comunidad/`, la búsqueda (⌘K) y `/reto/`. Hazlo con DevTools abierto y en dark y light.
 2. Si aparecen mensajes `[Report Only] Refused to …`, añade el origen que falta a `local.csp_directives` (con un comentario de por qué) y vuelve a aplicar.
 3. Con la consola limpia al menos una semana, pasa a enforce en `aws_cloudfront_response_headers_policy.security`:
@@ -110,7 +121,7 @@ Hoy la cabecera es `Content-Security-Policy-Report-Only`: el navegador **reporta
      }
      ```
    - `terraform apply` y repite el paso 1.
-4. Mejora posterior: quitar `'unsafe-inline'` de `script-src` con hashes. Astro puede generarlos (revisa la opción de CSP de la versión instalada). Requiere probar cada island.
+4. `style-src` mantiene `'unsafe-inline'` por los atributos `style` que genera Astro. No ejecuta código, así que el riesgo residual es bajo. No uses `security.csp` de Astro: emite hashes también para estilos y eso desactiva `'unsafe-inline'`, rompiendo esos atributos.
 
 HSTS lleva `includeSubDomains`. Antes de usar un subdominio de `ugvalledelcauca.com` sin HTTPS, ten en cuenta que los navegadores lo forzarán a HTTPS durante un año.
 
@@ -167,3 +178,9 @@ aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*"
 | **Total** | **< USD 1** (más Route 53, USD 0.50, si la zona está en AWS) |
 
 Recomendado: AWS Budgets con alerta en USD 10 a los organizadores.
+
+## Riesgos aceptados y pendientes
+
+- **Giscus** carga `https://giscus.app/client.js` en el origen del sitio (no tiene versión, así que no admite SRI). Si giscus.app se comprometiera, tendría XSS en las páginas de charlas. Alternativa futura: montar el iframe `https://giscus.app/widget?...` con un script propio.
+- **`terraform plan` en PRs** ejecuta el código del PR con el rol `AWS_PLAN_ROLE_ARN`. Ese rol debe ser de **solo lectura** (sin acceso al state ni a escritura) y su trust policy debe limitarse a `pull_request`. Con el state local en un portátil, además, el plan del CI no ve el state: migrarlo a un backend S3 cifrado con lock lo resolvería.
+- **Logs**: no hay logs de acceso de CloudFront ni data events de CloudTrail sobre el bucket. Si alguna vez hay una desfiguración, solo quedaría el `AssumeRoleWithWebIdentity` en CloudTrail.
