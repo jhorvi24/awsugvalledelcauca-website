@@ -73,9 +73,11 @@ Los cambios de Terraform son compatibles con el sitio viejo: es una sola `index.
    terraform plan    # revisa el resumen esperado, abajo
    terraform apply
    ```
-   Plan esperado: **3 to add, 1 to change, 0 to destroy**.
+   Plan esperado: **3 to add, 2 to change, 0 to destroy**.
    - add: `aws_cloudfront_function.url_rewrite`, `aws_cloudfront_response_headers_policy.security`, `aws_s3_bucket_lifecycle_configuration.website`
-   - change (in-place): `aws_cloudfront_distribution.website` (behaviors, cache policy, errores 404, HTTP/3, función)
+   - change (in-place): `aws_cloudfront_distribution.website` (behaviors, cache policy, errores 404, HTTP/3, función) y `aws_s3_bucket.website` (`force_destroy` pasa a `false`; solo cambia un atributo de Terraform, no toca el contenido)
+
+   El bucket tiene `lifecycle { prevent_destroy = true }`: cualquier plan que intente destruirlo o recrearlo falla a propósito. Si algún día hay que eliminarlo de verdad, quita ese bloque en un PR aparte y revisado.
 
    Si el plan muestra `destroy` o `must be replaced` en el bucket o en la distribución, **detente** y revisa.
 3. **Espera a que la distribución quede `Deployed`** (5–10 min):
@@ -89,7 +91,7 @@ Los cambios de Terraform son compatibles con el sitio viejo: es una sola `index.
    curl -sI $SITE/charlas            | head -1   # 200
    curl -sI $SITE/no-existe/         | head -1   # 404 (página 404 de Astro)
    curl -sI https://www.ugvalledelcauca.com/ | grep -i '^location'   # 301 al apex
-   curl -sI $SITE/ | grep -iE 'strict-transport|content-security|permissions-policy'
+   curl -sI $SITE/ | grep -iE 'strict-transport|content-security|permissions-policy|cross-origin-opener'
    ```
 
 ## CSP: de Report-Only a enforce

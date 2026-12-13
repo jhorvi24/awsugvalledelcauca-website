@@ -1,7 +1,7 @@
 ---
 import { Play } from '@lucide/astro';
 import { formatDate } from '../../lib/events';
-import { talkSlug, talkUrl, ytThumb, type Talk } from '../../lib/content';
+import { tagLabel, talkSlug, talkUrl, ytSrcset, ytWebp, type Talk } from '../../lib/content';
 import TalkPlaceholder from './TalkPlaceholder.astro';
 
 interface Props {
@@ -21,7 +21,16 @@ const H = headingLevel;
   <div class="talk-media" style={`view-transition-name:talk-${slug}`}>
     {
       data.youtubeId ? (
-        <img src={ytThumb(data.youtubeId, size === 'lg' ? 'maxresdefault' : 'hqdefault')} alt="" width="480" height="270" loading="lazy" decoding="async" />
+        <img
+          src={ytWebp(data.youtubeId, size === 'lg' ? 'sddefault' : 'hqdefault')}
+          srcset={ytSrcset(data.youtubeId)}
+          sizes={size === 'lg' ? '(max-width: 899px) calc(100vw - 2rem), 40vw' : size === 'row' ? '(max-width: 639px) calc(100vw - 2rem), 300px' : '(max-width: 639px) calc(100vw - 2rem), 420px'}
+          alt=""
+          width="480"
+          height="270"
+          loading="lazy"
+          decoding="async"
+        />
       ) : (
         <TalkPlaceholder tag={data.tags[0] ?? 'aws'} level={data.level} size={size === 'lg' ? 'lg' : 'md'} note="Sin grabación" />
       )
@@ -46,7 +55,7 @@ const H = headingLevel;
     {size === 'lg' && <p class="talk-summary">{data.summary}</p>}
     {speakerNames.length > 0 && <p class="talk-speakers">{speakerNames.join(', ')}</p>}
     <ul class="talk-tags" role="list">
-      {data.tags.slice(0, 3).map((t) => <li class="chip">{t}</li>)}
+      {data.tags.slice(0, 3).map((t) => <li class="chip">{tagLabel(t)}</li>)}
     </ul>
   </div>
 </article>
@@ -153,6 +162,7 @@ const H = headingLevel;
   }
 
   .talk-title {
+    hyphens: manual;
     font-size: var(--text-lg);
     font-weight: 600;
     line-height: 1.25;

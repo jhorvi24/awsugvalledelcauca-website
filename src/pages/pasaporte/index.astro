@@ -29,7 +29,7 @@ const ways = Object.entries(ACTIONS)
           <div class="pp-id">
             <label class="pp-callsign">
               <span class="sr-only-focusable">Tu callsign</span>
-              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="Ej.: nube-caleña…" spellcheck="false" autocomplete="off" />
+              <input type="text" name="callsign" data-pp-callsign maxlength="24" placeholder="Ponle nombre a tu pasaporte" spellcheck="false" autocomplete="off" />
               <Pencil size={15} aria-hidden="true" />
             </label>
             <p class="pp-level" data-pp-level>Semilla de caña</p>
@@ -115,7 +115,7 @@ const ways = Object.entries(ACTIONS)
         {
           ways.map((w) => (
             <li>
-              <span>{w.label}</span>
+              <span>{w.howTo}</span>
               <b class="mono">+{w.xp}</b>
             </li>
           ))
@@ -130,7 +130,7 @@ const ways = Object.entries(ACTIONS)
 </BaseLayout>
 
 <script>
-  import { BADGES, cleanCallsign, levelFor, sanitizePassport, type PassportState } from '../../lib/passport';
+  import { BADGES, cleanCallsign, DEFAULT_CALLSIGN, levelFor, sanitizePassport, type PassportState } from '../../lib/passport';
   import { award, burst, getPassport, onPassportChange, toast, updatePassport } from '../../scripts/passport-store';
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -226,7 +226,7 @@ const ways = Object.entries(ACTIONS)
     g.fillText('PASAPORTE CLOUD · AWS UG VALLE DEL CAUCA', 330, 150);
     g.fillStyle = '#E8ECF4';
     g.font = '700 64px "Unbounded Variable", sans-serif';
-    g.fillText(s.callsign ?? 'builder del Valle', 330, 235);
+    g.fillText(s.callsign ?? DEFAULT_CALLSIGN, 330, 235);
     g.fillStyle = '#FF9F1C';
     g.font = '600 40px "Unbounded Variable", sans-serif';
     g.fillText(lv.current.name, 330, 300);
@@ -483,6 +483,14 @@ const ways = Object.entries(ACTIONS)
     font-family: var(--font-display);
     font-size: var(--text-2xl);
     font-weight: 700;
+    text-overflow: ellipsis;
+  }
+
+  .pp-callsign input::placeholder {
+    color: var(--text-muted);
+    font-family: var(--font-sans, inherit);
+    font-size: var(--text-lg);
+    font-weight: 500;
   }
 
   .pp-callsign input:hover {
@@ -490,9 +498,9 @@ const ways = Object.entries(ACTIONS)
   }
 
   .pp-callsign input:focus-visible {
-    border-color: var(--accent);
-    border-style: solid;
-    outline: none;
+    border-color: transparent;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .pp-level {

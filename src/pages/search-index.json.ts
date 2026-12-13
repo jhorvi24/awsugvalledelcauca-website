@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { allCourses, publishedTalks, roadmap, talkUrl } from '../lib/content';
+import { allCourses, publishedTalks, roadmap, tagLabel, talkUrl } from '../lib/content';
 import { splitEvents } from '../lib/events';
 
 /** Índice liviano para la paleta ⌘K y la terminal (se descarga al abrirlas). */
@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
       type: 'charla',
       title: t.data.title,
       url: talkUrl(t),
-      hint: t.data.tags.join(' · '),
+      hint: t.data.tags.map(tagLabel).join(' · '),
       keywords: `${t.data.tags.join(' ')} ${t.data.summary}`,
       date: t.data.date.toISOString(),
     })),

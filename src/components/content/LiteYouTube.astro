@@ -1,6 +1,6 @@
 ---
 import { Play } from '@lucide/astro';
-import { ytThumb } from '../../lib/content';
+import { ytSrcset, ytWebp } from '../../lib/content';
 
 interface Props {
   id: string;
@@ -15,9 +15,9 @@ const { id, title, awardKey, vtName } = Astro.props;
 
 <div class="lyt" data-lyt={id} data-title={title} data-award-key={awardKey} style={vtName ? `view-transition-name:${vtName}` : undefined}>
   <img
-    src={ytThumb(id, 'maxresdefault')}
-    srcset={`${ytThumb(id, 'hqdefault')} 480w, ${ytThumb(id, 'maxresdefault')} 1280w`}
-    sizes="(max-width: 1023px) 100vw, 60vw"
+    src={ytWebp(id, 'sddefault')}
+    srcset={ytSrcset(id, true)}
+    sizes="(max-width: 1023px) calc(100vw - 2rem), 60vw"
     alt=""
     width="1280"
     height="720"
@@ -34,16 +34,20 @@ const { id, title, awardKey, vtName } = Astro.props;
 <script>
   import { award } from '../../scripts/passport-store';
 
-  // YouTube responde con un gris de 120 px cuando no existe la miniatura maxres: usamos hqdefault
+  // Si YouTube no tiene una variante (gris de 120 px o error), caemos a hqdefault, que siempre existe
+  const fallback = (img: HTMLImageElement) => {
+    const hq = img.currentSrc.replace(/(maxresdefault|sddefault)/, 'hqdefault');
+    if (hq === img.currentSrc) return;
+    img.removeAttribute('srcset');
+    img.src = hq;
+  };
   const fixThumb = (img: HTMLImageElement) => {
-    if (img.naturalWidth > 0 && img.naturalWidth <= 120) {
-      img.removeAttribute('srcset');
-      img.src = img.currentSrc.replace('maxresdefault', 'hqdefault');
-    }
+    if (img.naturalWidth > 0 && img.naturalWidth <= 120) fallback(img);
   };
   document.querySelectorAll<HTMLImageElement>('[data-lyt-img]').forEach((img) => {
     if (img.complete) fixThumb(img);
     else img.addEventListener('load', () => fixThumb(img), { once: true });
+    img.addEventListener('error', () => fallback(img), { once: true });
   });
 
   document.querySelectorAll<HTMLElement>('[data-lyt]').forEach((box) => {

@@ -56,8 +56,14 @@ provider "aws" {
 # ============================================
 
 resource "aws_s3_bucket" "website" {
-  bucket        = var.bucket_name
-  force_destroy = true
+  bucket = var.bucket_name
+  # Las versiones del bucket son el rollback de emergencia: un destroy o un
+  # cambio de nombre no debe poder borrarlas de un plumazo.
+  force_destroy = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
 
   tags = {
     Name = "AWS UG Valle del Cauca Website"
@@ -217,9 +223,9 @@ locals {
     #   'unsafe-inline'      -> Astro inyecta scripts inline pequenos (hidratacion
     #                           de islands y el script anti-flash del tema).
     #   'wasm-unsafe-eval'   -> Pagefind (busqueda) compila su indice en WebAssembly.
-    #   https://gc.zgo.at    -> script de analitica GoatCounter (count.js).
+    #   GoatCounter se sirve desde /assets/js (copia local revisada): no hace falta gc.zgo.at.
     #   https://giscus.app   -> client.js de giscus (comentarios de charlas).
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://gc.zgo.at https://giscus.app",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://giscus.app",
     # style-src: 'unsafe-inline' para estilos inline de Astro/Tailwind y el
     # <style> que giscus inyecta para dimensionar su iframe.
     "style-src 'self' 'unsafe-inline'",
@@ -279,7 +285,7 @@ resource "aws_cloudfront_function" "url_rewrite" {
 
 resource "aws_cloudfront_response_headers_policy" "security" {
   name    = "${var.project_name}-security-headers"
-  comment = "HSTS, nosniff, referrer, frame, permissions y CSP (Report-Only)"
+  comment = "HSTS, nosniff, referrer, frame, permissions, COOP y CSP (Report-Only)"
 
   security_headers_config {
     strict_transport_security {
@@ -308,6 +314,13 @@ resource "aws_cloudfront_response_headers_policy" "security" {
     items {
       header   = "Permissions-Policy"
       value    = local.permissions_policy
+      override = true
+    }
+
+    # Aísla la pestaña de ventanas de otros orígenes (sin window.opener cruzado).
+    items {
+      header   = "Cross-Origin-Opener-Policy"
+      value    = "same-origin"
       override = true
     }
 

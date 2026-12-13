@@ -53,14 +53,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-
-      # La versión de pnpm sale del campo `packageManager` de package.json.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -92,10 +90,10 @@ jobs:
           done
 
       - name: Validar HTML generado
-        run: npx --yes html-validate@11 "dist/**/*.html"
+        run: pnpm exec html-validate "dist/**/*.html"
 
       - name: Subir artefacto dist/
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
@@ -115,16 +113,35 @@ jobs:
       contents: read
     steps:
       - name: Descargar artefacto dist/
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
+      # El cron corre cada 6 h aunque nada cambie. El build es determinista: si el hash
+      # de dist/ coincide con el último publicado, no se sube ni se invalida nada
+      # (invalidar /* vacía en todos los edges también los assets inmutables).
+      # Push y workflow_dispatch publican siempre.
+      - name: Detectar cambios en dist/
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          HASH=$(cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          PREV=$(aws s3 cp "s3://${S3_BUCKET}/.deploy-hash" - 2>/dev/null || true)
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ] && [ "$HASH" = "$PREV" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Sin cambios desde el último deploy: no se sube ni se invalida nada."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # Orden seguro: primero lo que el HTML nuevo referencia (assets),
       # luego el HTML, y al final el borrado de huérfanos. Ningún paso
@@ -135,6 +152,7 @@ jobs:
       #    porque el nombre cambia si cambia el contenido; evita re-subir
       #    (y versionar en S3) cientos de archivos idénticos cada 6 h.
       - name: Sync assets con hash (/_astro, immutable)
+        if: steps.changes.outputs.changed == 'true'
         run: |
           aws s3 sync dist/_astro/ "s3://${S3_BUCKET}/_astro/" \
             --size-only \
@@ -142,6 +160,7 @@ jobs:
 
       # 2) Fuentes self-hosted: no cambian de contenido sin cambiar de nombre.
       - name: Sync fuentes (/assets/fonts, immutable)
+        if: steps.changes.outputs.changed == 'true'
         run: |
           if [ -d dist/assets/fonts ]; then
             aws s3 sync dist/assets/fonts/ "s3://${S3_BUCKET}/assets/fonts/" \
@@ -150,6 +169,7 @@ jobs:
 
       # 3) Resto de imágenes estáticas de public/assets: 7 días.
       - name: Sync imágenes estáticas (/assets, 7 días)
+        if: steps.changes.outputs.changed == 'true'
         run: |
           if [ -d dist/assets ]; then
             aws s3 sync dist/assets/ "s3://${S3_BUCKET}/assets/" \
@@ -157,17 +177,24 @@ jobs:
               --cache-control "${CACHE_ASSETS}"
           fi
 
-      # 4) Índice de Pagefind: nombres estables (pagefind.js, entry.json),
-      #    debe refrescarse con cada build.
+      # 4) Índice de Pagefind: los nombres estables (pagefind.js, entry.json,
+      #    worker, wasm) revalidan; los archivos con hash son inmutables.
       - name: Sync índice de búsqueda (/pagefind, revalidar)
+        if: steps.changes.outputs.changed == 'true'
         run: |
           if [ -d dist/pagefind ]; then
+            # Fragmentos, índices y metadatos llevan hash en el nombre: inmutables
             aws s3 sync dist/pagefind/ "s3://${S3_BUCKET}/pagefind/" \
+              --exclude "*" --include "fragment/*" --include "index/*" --include "*.pf_meta" \
+              --cache-control "${CACHE_IMMUTABLE}"
+            aws s3 sync dist/pagefind/ "s3://${S3_BUCKET}/pagefind/" \
+              --exclude "fragment/*" --exclude "index/*" --exclude "*.pf_meta" \
               --cache-control "${CACHE_HTML}"
           fi
 
       # 5) HTML, XML (sitemap, rss), txt (robots, llms), json y el resto.
       - name: Sync HTML y contenido (revalidar)
+        if: steps.changes.outputs.changed == 'true'
         run: |
           aws s3 sync dist/ "s3://${S3_BUCKET}" \
             --exclude "_astro/*" \
@@ -178,12 +205,21 @@ jobs:
       # 6) Borrado de huérfanos (archivos que ya no existen en dist/).
       #    Todo ya está subido, así que este paso solo elimina.
       - name: Eliminar archivos obsoletos en S3
+        if: steps.changes.outputs.changed == 'true'
         run: |
           aws s3 sync dist/ "s3://${S3_BUCKET}" \
             --delete \
-            --size-only
+            --size-only \
+            --exclude ".deploy-hash"
+
+      - name: Guardar hash del contenido publicado
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          HASH: ${{ steps.changes.outputs.hash }}
+        run: printf '%s' "$HASH" | aws s3 cp - "s3://${S3_BUCKET}/.deploy-hash" --cache-control "no-store"
 
       - name: Invalidar cache de CloudFront
+        if: steps.changes.outputs.changed == 'true'
         id: invalidation
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
@@ -195,6 +231,7 @@ jobs:
           echo "Invalidación creada: $INVALIDATION_ID"
 
       - name: Esperar a que la invalidación termine
+        if: steps.changes.outputs.changed == 'true'
         run: |
           aws cloudfront wait invalidation-completed \
             --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
@@ -203,11 +240,12 @@ jobs:
       - name: Resumen del despliegue
         run: |
           {
-            echo "### Deploy exitoso :rocket:"
+            echo "### Deploy terminado :rocket:"
             echo ""
             echo "- **Disparador:** ${{ github.event_name }}"
             echo "- **Bucket:** ${S3_BUCKET}"
             echo "- **Región:** ${AWS_REGION}"
             echo "- **Commit:** ${{ github.sha }}"
-            echo "- **Invalidación:** ${{ steps.invalidation.outputs.id }}"
+            echo "- **Contenido nuevo:** ${{ steps.changes.outputs.changed }}"
+            echo "- **Invalidación:** ${{ steps.invalidation.outputs.id || 'no hizo falta' }}"
           } >> "$GITHUB_STEP_SUMMARY"

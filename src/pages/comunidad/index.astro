@@ -10,7 +10,7 @@ const discussions = await recentDiscussions(8);
 const fmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
 
 const steps = [
-  { title: 'Únete en Meetup', text: 'Es donde publicamos cada encuentro. Al unirte te llega la invitación apenas sale la fecha.', href: LINKS.meetup, cta: 'Unirme al grupo', award: 'join_meetup', external: true },
+  { title: 'Entérate de cada encuentro', text: 'Es donde publicamos cada encuentro. Al unirte te llega la invitación apenas sale la fecha.', href: LINKS.meetup, cta: 'Únete en Meetup', award: 'join_meetup', external: true },
   { title: 'Asiste o mira las charlas', text: 'Ven a un meetup presencial en el Valle del Cauca o ponte al día con las grabaciones del archivo.', href: '/charlas/', cta: 'Ver el archivo de charlas' },
   { title: 'Pregunta y comparte', text: 'Abre un hilo con tu duda, cuenta qué construiste o comparte una vacante. Nadie empieza sabiendo.', href: LINKS.discussions, cta: 'Ir a las discusiones', external: true },
   { title: 'Da tu primera charla', text: 'Si aprendiste algo, ya tienes una charla. Te ayudamos a prepararla, sin importar el nivel.', href: '#proponer', cta: 'Proponer una charla' },

@@ -36,6 +36,8 @@ const { bodyClass = '', ...seo } = Astro.props;
           t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         }
         d.setAttribute('data-theme', t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'light' ? '#F4F6FB' : '#070A12');
       })();
     </script>
     <link rel="preload" href={unboundedWoff2} as="font" type="font/woff2" crossorigin />
@@ -59,7 +61,7 @@ const { bodyClass = '', ...seo } = Astro.props;
       is:inline
       data-goatcounter="https://ugvalledelcauca.goatcounter.com/count"
       async
-      src="https://gc.zgo.at/count.js"></script>
+      src="/assets/js/goatcounter.v4.js"></script>
   </body>
 </html>
 

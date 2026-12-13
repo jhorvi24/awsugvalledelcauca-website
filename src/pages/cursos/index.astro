@@ -31,7 +31,10 @@ const facets = [
 
 const freeCount = courses.filter((c) => c.data.cost === 'free').length;
 const esCount = courses.filter((c) => c.data.language === 'es').length;
-const lastChecked = courses.map((c) => c.data.lastChecked).sort().at(-1);
+const lastCheckedRaw = courses.map((c) => c.data.lastChecked).sort().at(-1);
+const lastChecked = lastCheckedRaw
+  ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(lastCheckedRaw))
+  : null;
 ---
 
 <BaseLayout
@@ -211,7 +214,8 @@ const lastChecked = courses.map((c) => c.data.lastChecked).sort().at(-1);
       const id = s.dataset.save!;
       write(v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
       paintSaved();
-      s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 350 });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 350 });
       if (onlySaved) apply();
     }
   });

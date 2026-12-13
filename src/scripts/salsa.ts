@@ -12,18 +12,28 @@ export function salsaMode() {
   banner.textContent = '¡Azúcar! Modo salsa activado';
   document.body.append(banner);
   burst(140);
-  playClave();
-  window.setTimeout(() => {
+  // Con movimiento reducido no hay baile ni cencerro: solo el aviso y el XP
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ctx = reduced ? null : playClave();
+  const stop = () => {
+    window.clearTimeout(timer);
+    document.removeEventListener('keydown', onKey);
     root.classList.remove('salsa-mode');
     banner.remove();
-  }, 8000);
+    void ctx?.close().catch(() => {});
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') stop();
+  };
+  document.addEventListener('keydown', onKey);
+  const timer = window.setTimeout(stop, 8000);
 }
 
 /** Patrón de clave 3-2 con un cencerro sintetizado. Solo suena tras una interacción del usuario. */
-function playClave() {
+function playClave(): AudioContext | null {
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return null;
     const ctx = new AC();
     const beat = 0.25;
     const pattern = [0, 3, 6, 10, 12];
@@ -42,8 +52,10 @@ function playClave() {
         o.stop(t + 0.14);
       }
     }
-    window.setTimeout(() => ctx.close(), 9000);
+    window.setTimeout(() => void ctx.close().catch(() => {}), 9000);
+    return ctx;
   } catch {
     /* sin audio: el baile visual es suficiente */
+    return null;
   }
 }

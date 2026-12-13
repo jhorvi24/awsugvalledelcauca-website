@@ -92,6 +92,8 @@ export function award(action: ActionId, key?: string, opts: { xp?: number; silen
 /* ------------------------------------------------------------------
    Notificaciones: toast de XP, insignia y subida de nivel
    ------------------------------------------------------------------ */
+const canPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+
 function toastHost(): HTMLElement {
   let host = document.getElementById('xp-toasts');
   if (!host) {
@@ -99,7 +101,15 @@ function toastHost(): HTMLElement {
     host.id = 'xp-toasts';
     host.setAttribute('role', 'status');
     host.setAttribute('aria-live', 'polite');
+    // En la capa superior (top layer) los toasts quedan por encima de la paleta y la terminal,
+    // que son <dialog> modales; si no, se verían borrosos detrás del backdrop.
+    if (canPopover) host.popover = 'manual';
     document.body.append(host);
+  }
+  if (canPopover) {
+    // Volver a mostrarlo lo sube por encima de un diálogo abierto después
+    if (host.matches(':popover-open')) host.hidePopover();
+    host.showPopover();
   }
   return host;
 }
@@ -112,10 +122,14 @@ export function toast(html: string, tone: 'cane' | 'accent' | 'lilac' | 'signal'
   el.innerHTML = html;
   host.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
+  const remove = () => {
+    el.remove();
+    if (canPopover && !host.children.length && host.matches(':popover-open')) host.hidePopover();
+  };
   window.setTimeout(() => {
     el.classList.remove('in');
-    el.addEventListener('transitionend', () => el.remove(), { once: true });
-    window.setTimeout(() => el.remove(), 600);
+    el.addEventListener('transitionend', remove, { once: true });
+    window.setTimeout(remove, 600);
   }, ms);
 }
 

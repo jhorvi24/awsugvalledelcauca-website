@@ -8,7 +8,7 @@ import TalkCard from '../../components/content/TalkCard.astro';
 import TalkPlaceholder from '../../components/content/TalkPlaceholder.astro';
 import BrandIcon from '../../components/ui/BrandIcon.astro';
 import Giscus from '../../components/community/Giscus.astro';
-import { LEVEL_LABEL, publishedTalks, relatedTalks, speakersById, talkUrl, ytThumb, type Talk } from '../../lib/content';
+import { LEVEL_LABEL, publishedTalks, relatedTalks, speakersById, tagLabel, talkUrl, ytThumb, type Talk } from '../../lib/content';
 import { formatDate } from '../../lib/events';
 import { SITE } from '../../lib/site';
 import { eventAnchor } from '../../lib/event-anchor';
@@ -201,7 +201,7 @@ if (data.youtubeId) {
             data.tags.map((t) => (
               <li>
                 <a href={`/charlas/?tag=${encodeURIComponent(t)}`} class="chip">
-                  {t}
+                  {tagLabel(t)}
                 </a>
               </li>
             ))

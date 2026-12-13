@@ -21,9 +21,12 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
   const pointer = { x: -9999, y: -9999, active: false };
   let hovered: N | null = null;
   let pings = 0;
-  let running = true;
+  let running = false;
   let raf = 0;
   let last = performance.now();
+  let lastDraw = 0;
+  // En pantallas táctiles basta con 30 fps: la mitad de CPU y batería
+  const frameGap = matchMedia('(pointer: coarse)').matches ? 32 : 0;
   let spawnAcc = 0;
 
   function readColors() {
@@ -242,6 +245,11 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
   }
 
   function loop(now: number) {
+    if (frameGap && now - lastDraw < frameGap) {
+      if (running) raf = requestAnimationFrame(loop);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(48, now - last);
     last = now;
     spawnAcc += dt;
@@ -300,27 +308,32 @@ export function mountNetwork(canvas: HTMLCanvasElement, onPing?: (count: number)
     return;
   }
 
-  const io = new IntersectionObserver(([en]) => {
-    const vis = !!en?.isIntersecting && document.visibilityState === 'visible';
-    if (vis && !running) {
+  // Corre solo si está en pantalla, la pestaña visible y la carga inicial ya terminó
+  let inView = false;
+  let ready = false;
+  const sync = () => {
+    const should = ready && inView && document.visibilityState === 'visible';
+    if (should && !running) {
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
-    } else if (!vis && running) {
+    } else if (!should && running) {
       running = false;
       cancelAnimationFrame(raf);
     }
-  });
-  io.observe(canvas);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      running = false;
-      cancelAnimationFrame(raf);
-    } else if (!running) {
-      running = true;
-      last = performance.now();
-      raf = requestAnimationFrame(loop);
-    }
-  });
-  raf = requestAnimationFrame(loop);
+  };
+  new IntersectionObserver(([en]) => {
+    inView = !!en?.isIntersecting;
+    sync();
+  }).observe(canvas);
+  document.addEventListener('visibilitychange', sync);
+
+  // Un primer cuadro estático de inmediato; la animación arranca cuando el navegador queda libre
+  draw(16, performance.now());
+  const start = () => {
+    ready = true;
+    sync();
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
+  else setTimeout(start, 300);
 }

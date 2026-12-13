@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import TalkCard from '../../components/content/TalkCard.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import BrandIcon from '../../components/ui/BrandIcon.astro';
-import { LEVEL_LABEL, publishedTalks, speakersById, talkUrl } from '../../lib/content';
+import { LEVEL_LABEL, publishedTalks, speakersById, tagLabel, talkUrl } from '../../lib/content';
 import { LINKS } from '../../lib/site';
 
 const [talks, speakers] = await Promise.all([publishedTalks(), speakersById()]);
@@ -107,7 +107,7 @@ const withVideo = talks.filter((t) => t.data.youtubeId).length;
             topTags.map(([tag, n]) => (
               <li>
                 <a class="chip" href={`/charlas/?tag=${encodeURIComponent(tag)}`} data-filter="tag" data-value={tag}>
-                  {tag} <span class="chip-n mono">{n}</span>
+                  {tagLabel(tag)} <span class="chip-n mono">{n}</span>
                 </a>
               </li>
             ))
@@ -121,7 +121,7 @@ const withVideo = talks.filter((t) => t.data.youtubeId).length;
                 {moreTags.map(([tag, n]) => (
                   <li>
                     <a class="chip" href={`/charlas/?tag=${encodeURIComponent(tag)}`} data-filter="tag" data-value={tag}>
-                      {tag} <span class="chip-n mono">{n}</span>
+                      {tagLabel(tag)} <span class="chip-n mono">{n}</span>
                     </a>
                   </li>
                 ))}

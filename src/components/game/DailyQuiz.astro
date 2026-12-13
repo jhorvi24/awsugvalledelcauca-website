@@ -257,9 +257,17 @@ const { compact = false } = Astro.props;
     color: var(--signal);
   }
 
+  /* Reserva el alto mediano de una pregunta mientras carga (medido sobre el banco: ~134 px en móvil, ~84 px en escritorio) */
   .skeleton {
+    min-height: 130px;
     color: var(--text-muted);
     font-weight: 400;
+  }
+
+  @media (min-width: 760px) {
+    .skeleton {
+      min-height: 84px;
+    }
   }
 
   .daily-options {

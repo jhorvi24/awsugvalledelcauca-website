@@ -14,8 +14,8 @@ const total = loadQuiz().length;
   <header class="wrap r-hero">
     <h1>¿Cuánto sabes de AWS?</h1>
     <p>
-      Una pregunta al día para mantener la racha, y un modo arcade para cuando quieras más. {total > 0 && `${total} preguntas`}
-      de EC2 a Bedrock, escritas por la comunidad.
+      Una pregunta al día para mantener la racha, y un modo arcade para cuando quieras más.{' '}
+      {total > 0 && `${total} preguntas de EC2 a Bedrock, escritas por la comunidad.`}
     </p>
   </header>
 
@@ -42,8 +42,11 @@ const total = loadQuiz().length;
         </div>
       </div>
 
+      <!-- Anuncios para lectores de pantalla (siempre presente: también da el resultado final) -->
+      <p class="sr-only" data-a-sr aria-live="polite"></p>
+
       <!-- Juego -->
-      <div class="a-screen a-play" aria-live="polite">
+      <div class="a-screen a-play">
         <div class="a-hud mono">
           <span class="a-score">
             <span class="sr-only-focusable">Puntaje</span>
@@ -53,7 +56,7 @@ const total = loadQuiz().length;
           <span class="a-time"><b data-a-time>60</b> s</span>
         </div>
         <div class="a-bar" aria-hidden="true"><span data-a-bar></span></div>
-        <p class="a-q" data-a-q></p>
+        <p class="a-q" data-a-q aria-live="polite"></p>
         <div class="a-opts" data-a-opts role="group" aria-label="Opciones"></div>
         <span class="a-pop mono" data-a-pop aria-hidden="true"></span>
       </div>
@@ -160,6 +163,8 @@ const total = loadQuiz().length;
     p.classList.remove('go');
     void p.offsetWidth;
     p.classList.add('go');
+    // Para lectores de pantalla: solo el veredicto (el temporizador no se anuncia)
+    $('[data-a-sr]').textContent = good ? `Correcto, ${text}` : 'Incorrecto, menos 5 segundos';
   }
 
   function pick(i: number) {
@@ -187,7 +192,8 @@ const total = loadQuiz().length;
       mult = 1;
       timeLeft = Math.max(0, timeLeft - 5);
       pop('−5 s', false);
-      root.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 280 });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        root.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 280 });
     }
     hud();
     window.setTimeout(() => (timeLeft > 0 ? next() : end()), ok ? 380 : 900);
@@ -238,6 +244,7 @@ const total = loadQuiz().length;
     $('[data-a-stats]').textContent = `${right} de ${answered} correctas · récord ${Math.max(prevBest, score).toLocaleString('es-CO')}`;
     $('[data-a-best]').textContent = String(Math.max(prevBest, score));
     if (record && score > 0) burst(120);
+    $('[data-a-sr]').textContent = `Fin del juego: ${score.toLocaleString('es-CO')} puntos, ${right} de ${answered} correctas.`;
     root.querySelector<HTMLButtonElement>('.a-end [data-a-start]')?.focus();
   }
 

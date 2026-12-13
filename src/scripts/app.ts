@@ -53,6 +53,7 @@ document.addEventListener('click', (e) => {
   const next = root.dataset.theme === 'light' ? 'dark' : 'light';
   const apply = () => {
     root.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#F4F6FB' : '#070A12');
     try {
       localStorage.setItem('ugv:theme', next);
     } catch {

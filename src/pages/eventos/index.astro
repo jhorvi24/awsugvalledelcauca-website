@@ -61,7 +61,9 @@ const jsonLd = upcoming.map((e) => ({
   </header>
 
   <section class="wrap" aria-labelledby="proximos">
-    <h2 id="proximos" class="block-title">Próximos encuentros</h2>
+    <div class="section-head">
+      <h2 id="proximos">Próximos encuentros</h2>
+    </div>
     {
       next ? (
         <div class="upcoming">
@@ -76,7 +78,7 @@ const jsonLd = upcoming.map((e) => ({
           text="Todavía no hay una fecha publicada. Únete al grupo en Meetup y te llega la invitación apenas salga, o propón la charla que te gustaría dar o escuchar."
         >
           <a href={LINKS.meetup} class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
-            <BrandIcon name="meetup" size={16} /> Avísame en Meetup
+            <BrandIcon name="meetup" size={16} /> Únete en Meetup
           </a>
           <a href="/comunidad/#proponer" class="btn btn-sm">
             Proponer una charla
@@ -141,7 +143,7 @@ const jsonLd = upcoming.map((e) => ({
         <h2 id="meetup-title">La agenda vive en Meetup</h2>
         <p>Ahí publicamos cada encuentro primero, con cupos, lugar y enlace de conexión. Este sitio se actualiza solo cada pocas horas desde ese calendario.</p>
       </div>
-      <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">Seguir el grupo en Meetup</a>
+      <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">Únete en Meetup</a>
     </div>
   </section>
 </BaseLayout>

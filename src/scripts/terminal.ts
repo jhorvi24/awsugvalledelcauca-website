@@ -1,4 +1,4 @@
-import { BADGES, levelFor } from '../lib/passport';
+import { BADGES, DEFAULT_CALLSIGN, levelFor } from '../lib/passport';
 import { award, getPassport } from './passport-store';
 
 type Item = { type: string; title: string; url?: string; hint?: string; date?: string };
@@ -72,7 +72,7 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
       const s = getPassport();
       const lv = levelFor(s.xp);
       return typeOut([
-        `<span class="t-ok">${esc(s.callsign ?? 'builder-anónimo')}</span> · nivel ${lv.index + 1} <span class="t-warn">${esc(lv.current.name)}</span>`,
+        `<span class="t-ok">${esc(s.callsign ?? DEFAULT_CALLSIGN)}</span> · nivel ${lv.index + 1} <span class="t-warn">${esc(lv.current.name)}</span>`,
         `XP: ${esc(String(s.xp))}${lv.next ? ` <span class="t-dim">(faltan ${esc(String(lv.next.min - s.xp))} para ${esc(lv.next.name)})</span>` : ''}`,
         `Insignias: ${esc(String(s.badges.length))}/${BADGES.length} · racha del reto: ${esc(String(s.streak))} ${s.streak === 1 ? 'día' : 'días'}`,
       ]);
@@ -118,7 +118,7 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
       if (cmd.startsWith('ec2 describe-instances'))
         return typeOut(['{ "Reservations": [ { "Instances": [ { "InstanceId": "i-0salsa4ever", "State": { "Name": "running" }, "Tags": [{ "Key": "Ritmo", "Value": "guaguancó" }] } ] } ] }']);
       if (cmd.startsWith('sts get-caller-identity'))
-        return typeOut([`{ "UserId": "AIDAVALLEDELCAUCA", "Account": "000000000057", "Arn": "arn:aws:iam::000000000057:user/${esc(getPassport().callsign ?? 'builder')}" }`]);
+        return typeOut([`{ "UserId": "AIDAVALLEDELCAUCA", "Account": "000000000057", "Arn": "arn:aws:iam::000000000057:user/${esc(getPassport().callsign ?? DEFAULT_CALLSIGN)}" }`]);
       if (cmd.startsWith('bedrock'))
         return typeOut(['<span class="t-ok">Claude dice:</span> "Cali es la sucursal del cielo y también de la nube."']);
       return typeOut([

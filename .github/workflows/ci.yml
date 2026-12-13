@@ -2,8 +2,8 @@ name: CI - Validaciones (Pre-Producción)
 
 # Se ejecuta en cada Pull Request hacia main y en pushes a ramas
 # que NO son main. No despliega nada: aquí es donde "probamos antes de
-# producción". Solo toca AWS el `terraform plan` (solo lectura), si
-# existe el secret AWS_PLAN_ROLE_ARN.
+# producción". Solo toca AWS el `terraform plan` (solo lectura), en PRs
+# y si existe el secret AWS_PLAN_ROLE_ARN.
 
 on:
   pull_request:
@@ -12,10 +12,9 @@ on:
     branches-ignore: [main]
   workflow_dispatch:
 
+# Mínimo por defecto; cada job pide solo lo que necesita.
 permissions:
-  id-token: write        # Necesario para OIDC en el job de terraform plan
   contents: read
-  pull-requests: write   # Para comentar el plan en el PR
 
 jobs:
   # ------------------------------------------------------------------
@@ -28,14 +27,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-
-      # La versión de pnpm sale del campo `packageManager` de package.json.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -57,7 +54,7 @@ jobs:
           PUBLIC_GISCUS_CATEGORY_ID: ${{ vars.PUBLIC_GISCUS_CATEGORY_ID }}
 
       - name: Validar HTML generado
-        run: npx --yes html-validate@11 "dist/**/*.html"
+        run: pnpm exec html-validate "dist/**/*.html"
 
       # `astro preview` sirve dist/ igual que producción (index de
       # directorios y 404.html). Queda en segundo plano para los pasos
@@ -76,14 +73,14 @@ jobs:
       # Enlaces rotos: solo warning, no bloquea el PR.
       - name: Verificar enlaces internos (linkinator)
         run: |
-          npx --yes linkinator@8 http://127.0.0.1:4321/ \
+          pnpm exec linkinator http://127.0.0.1:4321/ \
             --recurse \
             --skip "^(?!http://127\.0\.0\.1:4321)" \
             || echo "::warning::Se encontraron enlaces internos rotos. Revisa el log de este paso."
 
       # Lighthouse informativo (no bloquea). Reportes en los artefactos del run.
       - name: Lighthouse CI (informativo)
-        uses: treosh/lighthouse-ci-action@v13
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
         continue-on-error: true
         with:
           urls: |
@@ -99,15 +96,22 @@ jobs:
   validate-terraform:
     name: Validar Terraform (fmt + validate + plan)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write        # OIDC para el terraform plan (solo en PRs)
+      pull-requests: write   # comentar el resultado en el PR
+    env:
+      # Un `if` de paso no ve el `env` del propio paso: el secret va a nivel de job
+      AWS_PLAN_ROLE: ${{ secrets.AWS_PLAN_ROLE_ARN }}
     defaults:
       run:
         working-directory: terraform
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: '1.9.5'
 
@@ -125,26 +129,23 @@ jobs:
 
       # El plan es opcional: solo corre si hay un rol OIDC configurado
       # como secret. Requiere permisos de solo lectura para ser seguro.
+      # Solo en PRs: un push a cualquier rama no debe asumir el rol de AWS.
       - name: Configure AWS credentials (OIDC)
-        if: ${{ env.AWS_ROLE_ARN != '' }}
-        uses: aws-actions/configure-aws-credentials@v4.2.1
-        env:
-          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        if: ${{ env.AWS_PLAN_ROLE != '' && github.event_name == 'pull_request' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_PLAN_ROLE }}
           aws-region: us-east-1
 
       - name: Terraform plan
         id: plan
-        if: ${{ env.AWS_ROLE_ARN != '' }}
-        env:
-          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        if: ${{ env.AWS_PLAN_ROLE != '' && github.event_name == 'pull_request' }}
         run: terraform plan -no-color -input=false
         continue-on-error: true
 
       - name: Comentar resultado en el PR
         if: ${{ github.event_name == 'pull_request' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fmt = '${{ steps.fmt.outcome }}';
