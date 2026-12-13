@@ -73,8 +73,8 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
       const lv = levelFor(s.xp);
       return typeOut([
         `<span class="t-ok">${esc(s.callsign ?? 'builder-anónimo')}</span> · nivel ${lv.index + 1} <span class="t-warn">${esc(lv.current.name)}</span>`,
-        `XP: ${s.xp}${lv.next ? ` <span class="t-dim">(faltan ${lv.next.min - s.xp} para ${esc(lv.next.name)})</span>` : ''}`,
-        `Insignias: ${s.badges.length}/${BADGES.length} · racha del reto: ${s.streak} ${s.streak === 1 ? 'día' : 'días'}`,
+        `XP: ${esc(String(s.xp))}${lv.next ? ` <span class="t-dim">(faltan ${esc(String(lv.next.min - s.xp))} para ${esc(lv.next.name)})</span>` : ''}`,
+        `Insignias: ${esc(String(s.badges.length))}/${BADGES.length} · racha del reto: ${esc(String(s.streak))} ${s.streak === 1 ? 'día' : 'días'}`,
       ]);
     },
   },
@@ -90,7 +90,7 @@ const COMMANDS: Record<string, { help: string; run: (args: string[]) => Promise<
     help: 'últimas charlas',
     run: async () => {
       const t = (await index()).filter((i) => i.type === 'charla').slice(0, 6);
-      return typeOut(t.map((x) => `<span class="t-warn">▶</span> <a href="${x.url}">${esc(x.title)}</a>`));
+      return typeOut(t.map((x) => `<span class="t-warn">▶</span> <a href="${esc(x.url ?? '/charlas/')}">${esc(x.title)}</a>`));
     },
   },
   ls: { help: 'secciones del sitio', run: () => typeOut([Object.keys(SECTIONS).map((s) => `<span class="t-sig">${s}/</span>`).join('  ')]) },

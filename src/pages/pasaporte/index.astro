@@ -1,5 +1,5 @@
 ---
-import { Download, Lock, Pencil, Upload } from '@lucide/astro';
+import { Copy, Download, Lock, Pencil } from '@lucide/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { ACTIONS, BADGES, LEVELS } from '../../lib/passport';
 
@@ -51,9 +51,29 @@ const ways = Object.entries(ACTIONS)
       </article>
       <div class="pp-actions">
         <button type="button" class="btn btn-primary btn-sm" data-pp-share><Download size={16} aria-hidden="true" /> Descargar mi credencial</button>
-        <button type="button" class="btn btn-sm" data-pp-export><Upload size={16} aria-hidden="true" /> Copiar código de respaldo</button>
+        <button type="button" class="btn btn-sm" data-pp-export><Copy size={16} aria-hidden="true" /> Copiar código de respaldo</button>
         <button type="button" class="btn btn-sm btn-ghost" data-pp-import>Restaurar desde código</button>
       </div>
+      <dialog class="pp-restore" data-pp-restore aria-labelledby="pp-restore-title">
+        <div class="pp-restore-body">
+          <h2 id="pp-restore-title" class="pp-restore-title">Restaurar desde código</h2>
+          <div data-step="paste">
+            <label class="pp-restore-label" for="pp-restore-code">Pega el código de respaldo que copiaste en otro dispositivo.</label>
+            <textarea id="pp-restore-code" data-pp-code rows="4" spellcheck="false" autocomplete="off" maxlength="40000"></textarea>
+            <p class="pp-restore-msg" data-pp-restore-msg aria-live="polite"></p>
+            <p class="pp-restore-warn">Esto reemplaza el progreso que tienes en este navegador.</p>
+          </div>
+          <div data-step="done" hidden>
+            <p class="pp-restore-msg ok">Pasaporte restaurado. Si te equivocaste de código, puedes deshacerlo ahora.</p>
+          </div>
+          <div class="pp-restore-actions">
+            <button type="button" class="btn btn-sm btn-ghost" data-pp-cancel>Cancelar</button>
+            <button type="button" class="btn btn-sm btn-primary" data-pp-apply disabled>Reemplazar mi progreso</button>
+            <button type="button" class="btn btn-sm" data-pp-undo hidden>Deshacer</button>
+            <button type="button" class="btn btn-sm btn-primary" data-pp-close hidden>Listo</button>
+          </div>
+        </div>
+      </dialog>
       <p class="pp-note">Tu progreso vive solo en este navegador: no hay cuentas ni enviamos tus datos. Usa el código de respaldo para llevarlo a otro dispositivo.</p>
     </section>
 
@@ -110,7 +130,7 @@ const ways = Object.entries(ACTIONS)
 </BaseLayout>
 
 <script>
-  import { BADGES, levelFor, type PassportState } from '../../lib/passport';
+  import { BADGES, cleanCallsign, levelFor, sanitizePassport, type PassportState } from '../../lib/passport';
   import { award, burst, getPassport, onPassportChange, toast, updatePassport } from '../../scripts/passport-store';
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -149,7 +169,7 @@ const ways = Object.entries(ACTIONS)
   }
 
   callsign.addEventListener('change', () => {
-    const v = callsign.value.trim().replace(/[^\w\-áéíóúñ]/gi, '-').slice(0, 24);
+    const v = cleanCallsign(callsign.value);
     updatePassport((s) => {
       s.callsign = v || null;
     });
@@ -273,19 +293,87 @@ const ways = Object.entries(ACTIONS)
     }
   });
 
-  $('[data-pp-import]').addEventListener('click', () => {
-    const code = prompt('Pega tu código de respaldo:');
-    if (!code) return;
+  /* Restaurar desde código: valida, muestra qué se va a cargar y permite deshacer */
+  const dlg = $<HTMLDialogElement>('[data-pp-restore]');
+  const codeEl = $<HTMLTextAreaElement>('[data-pp-code]');
+  const msg = $('[data-pp-restore-msg]');
+  const btnApply = $<HTMLButtonElement>('[data-pp-apply]');
+  const btnUndo = $<HTMLButtonElement>('[data-pp-undo]');
+  const btnClose = $<HTMLButtonElement>('[data-pp-close]');
+  const btnCancel = $<HTMLButtonElement>('[data-pp-cancel]');
+  let pending: PassportState | null = null;
+  let previous: PassportState | null = null;
+
+  function decode(code: string): PassportState | null {
+    const clean = code.replace(/\s+/g, '');
+    if (!clean || clean.length > 40000) return null;
     try {
-      const bin = atob(code.trim());
-      const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))) as Partial<PassportState>;
-      if (typeof data.xp !== 'number' || !Array.isArray(data.done)) throw new Error('formato');
-      updatePassport((s) => Object.assign(s, data, { v: 1 }));
-      toast('<b>Pasaporte restaurado</b><span>Bienvenido de vuelta.</span>', 'cane');
+      const bin = atob(clean);
+      const data: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
+      if (!data || typeof data !== 'object' || typeof (data as { xp?: unknown }).xp !== 'number' || !Array.isArray((data as { done?: unknown }).done)) return null;
+      return sanitizePassport(data);
     } catch {
-      toast('<b>Código inválido</b><span>Revisa que lo hayas copiado completo.</span>', 'accent');
+      return null;
+    }
+  }
+
+  function step(name: 'paste' | 'done') {
+    dlg.querySelector<HTMLElement>('[data-step="paste"]')!.hidden = name !== 'paste';
+    dlg.querySelector<HTMLElement>('[data-step="done"]')!.hidden = name !== 'done';
+    btnApply.hidden = btnCancel.hidden = name !== 'paste';
+    btnUndo.hidden = btnClose.hidden = name !== 'done';
+  }
+
+  $('[data-pp-import]').addEventListener('click', () => {
+    pending = previous = null;
+    codeEl.value = '';
+    msg.textContent = '';
+    msg.className = 'pp-restore-msg';
+    btnApply.disabled = true;
+    step('paste');
+    dlg.showModal();
+    codeEl.focus();
+  });
+
+  codeEl.addEventListener('input', () => {
+    pending = decode(codeEl.value);
+    btnApply.disabled = !pending;
+    if (!codeEl.value.trim()) {
+      msg.textContent = '';
+      msg.className = 'pp-restore-msg';
+    } else if (!pending) {
+      msg.textContent = 'Ese código no es válido. Revisa que lo hayas copiado completo.';
+      msg.className = 'pp-restore-msg err';
+    } else {
+      const lv = levelFor(pending.xp);
+      msg.textContent = `Vas a cargar: nivel ${lv.index + 1} (${lv.current.name}) · ${pending.xp} XP · ${pending.badges.length} insignias.`;
+      msg.className = 'pp-restore-msg ok';
     }
   });
+
+  btnApply.addEventListener('click', () => {
+    if (!pending) return;
+    previous = structuredClone(getPassport());
+    const next = pending;
+    updatePassport((s) => Object.assign(s, next));
+    step('done');
+    btnClose.focus();
+  });
+
+  btnUndo.addEventListener('click', () => {
+    if (previous) {
+      const back = previous;
+      updatePassport((s) => Object.assign(s, back));
+      toast('<b>Cambios deshechos</b><span>Tu progreso anterior está de vuelta.</span>', 'signal');
+    }
+    dlg.close();
+  });
+
+  btnClose.addEventListener('click', () => {
+    dlg.close();
+    toast('<b>Pasaporte restaurado</b><span>Bienvenido de vuelta.</span>', 'cane');
+  });
+  btnCancel.addEventListener('click', () => dlg.close());
 
   render();
   onPassportChange(render);
@@ -479,6 +567,81 @@ const ways = Object.entries(ACTIONS)
     margin: 0;
     font-size: var(--text-xl);
     font-weight: 600;
+  }
+
+  .pp-restore {
+    width: min(34rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 1.25rem;
+    background: var(--bg-elevated);
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6);
+  }
+
+  .pp-restore::backdrop {
+    background: rgb(3 5 10 / 0.6);
+    backdrop-filter: blur(4px);
+  }
+
+  .pp-restore-body {
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .pp-restore-body > div {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .pp-restore-title {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .pp-restore-label,
+  .pp-restore-warn {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+
+  .pp-restore textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    resize: vertical;
+    word-break: break-all;
+  }
+
+  .pp-restore textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .pp-restore-msg {
+    min-height: 1.4em;
+    font-size: 0.95rem;
+  }
+
+  .pp-restore-msg.ok {
+    color: var(--cane);
+  }
+
+  .pp-restore-msg.err {
+    color: var(--coral);
+  }
+
+  .pp-restore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
   }
 
   .pp-actions {

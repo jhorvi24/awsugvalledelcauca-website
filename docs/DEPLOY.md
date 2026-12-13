@@ -116,9 +116,18 @@ HSTS lleva `includeSubDomains`. Antes de usar un subdominio de `ugvalledelcauca.
 
 `html-validate` corre sobre `dist/**/*.html` con `.htmlvalidate.json`. Las reglas de estilo que chocan con HTML válido generado por Astro y Tailwind están apagadas: `class-pattern` (clases como `md:flex` o `w-[12px]`), `id-pattern`, `attribute-boolean-style`, `attribute-empty-style` (`<astro-island ssr="">`) y `doctype-style`. Las de accesibilidad discutibles quedan como warning: `heading-level`, `unique-landmark`, `no-implicit-button-type`. Fallan los errores reales: atributos requeridos, `alt` (`wcag/h37`), IDs duplicados, HTML mal formado y labels.
 
+## Proteger el environment `production`
+
+El rol OIDC confía en cualquier job que use el environment `production`, y `workflow_dispatch` ejecuta el `deploy.yml` de la rama que elijas. La protección real está en la configuración del environment, que no vive en el repo. En `Settings ▸ Environments ▸ production`:
+
+- **Deployment branches and tags:** "Selected branches and tags" con solo `main`. Esto es lo indispensable.
+- **Required reviewers (opcional):** añade una aprobación manual a cada deploy, pero también al cron que refresca los eventos cada 6 horas, que quedaría esperando. Úsalo solo si prefieres aprobar cada publicación.
+
+Sin la restricción a `main`, cualquier persona con permiso de escritura podría publicar una rama en producción sin pasar por un PR.
+
 ## Rollback
 
-**Opción 1 (preferida): revertir en git.** `git revert -m 1 <sha del merge>` → PR → merge. El deploy reconstruye y publica la versión anterior. También puedes lanzar `Deploy Website` con `workflow_dispatch` sobre un tag o rama anterior.
+**Opción 1 (preferida): revertir en git.** `git revert -m 1 <sha del merge>` → PR → merge. El deploy reconstruye y publica la versión anterior. Si necesitas publicar algo distinto de `main`, hazlo con un PR: el environment `production` solo acepta despliegues desde `main` (ver abajo).
 
 **Opción 2 (emergencia): versiones de S3.** El bucket está versionado y conserva 30 días de versiones anteriores. Para restaurar el sitio a un instante `T`, usa credenciales de administrador (el rol de CI no tiene `s3:GetObjectVersion`):
 

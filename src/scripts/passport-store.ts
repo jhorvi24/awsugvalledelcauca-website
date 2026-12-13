@@ -1,4 +1,4 @@
-import { ACTIONS, BADGES, emptyState, levelFor, type ActionId, type PassportState } from '../lib/passport';
+import { ACTIONS, BADGES, emptyState, levelFor, sanitizePassport, type ActionId, type PassportState } from '../lib/passport';
 
 const KEY = 'ugv:passport:v1';
 const EVT = 'passport:change';
@@ -10,8 +10,7 @@ function read(): PassportState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PassportState>;
-      memory = { ...emptyState(), ...parsed, v: 1 };
+      memory = sanitizePassport(JSON.parse(raw));
       return memory;
     }
   } catch {

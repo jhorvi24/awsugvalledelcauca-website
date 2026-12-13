@@ -489,7 +489,7 @@ function buildEventos() {
   tl.from($('.ev-card', s), { opacity: 0, y: 60, duration: 0.5 }, t('eventos', 2.1));
   tl.from($('.ev-side', s), { opacity: 0, x: 60, duration: 0.5 }, t('eventos', 2.4));
   tl.from($$('.ev-dot', s), { scale: 0, duration: 0.3, stagger: 0.05, ease: 'back.out(3)' }, t('eventos', 3));
-  counter($('.ev-n', s), 0, 17, t('eventos', 4), 0.9, String);
+  counter($('.ev-n', s), 0, 15, t('eventos', 4), 0.9, String);
   for (let i = 1; i <= 5; i++) {
     const at = AT.eventos + 0.8 + i;
     call(() => ($('.cd-s', s).textContent = String(9 - i).padStart(2, '0')), at);

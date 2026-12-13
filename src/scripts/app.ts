@@ -74,17 +74,27 @@ addEventListener('scroll', onScroll, { passive: true });
 
 const menu = $('[data-menu]');
 const menuBtn = $('[data-menu-open]');
+// Mientras el menú está abierto, el resto de la página es inerte: el foco no se escapa detrás del overlay.
+const behindMenu = () =>
+  [...document.body.children, shell?.querySelector('nav')].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && el !== shell && el.tagName !== 'SCRIPT',
+  );
 function setMenu(open: boolean) {
   if (!menu || !menuBtn) return;
   menu.hidden = !open;
   menuBtn.setAttribute('aria-expanded', String(open));
   document.body.style.overflow = open ? 'hidden' : '';
+  behindMenu().forEach((el) => (el.inert = open));
   if (open) $('[data-menu-close]')?.focus();
   else menuBtn.focus();
 }
 menuBtn?.addEventListener('click', () => setMenu(true));
 $('[data-menu-close]')?.addEventListener('click', () => setMenu(false));
-menu?.addEventListener('keydown', (e) => e.key === 'Escape' && setMenu(false));
+// Buscar desde el menú: se cierra primero para que la paleta devuelva el foco al botón del menú
+$('[data-menu-search]')?.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false);
+});
 
 /* ---------------- Spotlight que sigue al puntero en .spot ---------------- */
 document.addEventListener(

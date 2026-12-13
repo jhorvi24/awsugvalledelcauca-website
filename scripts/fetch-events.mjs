@@ -176,6 +176,31 @@ function shortDescription(descripcion) {
     return texto;
 }
 
+/**
+ * Texto plano y acotado: el feed viene de un tercero y se publica sin revision
+ * humana (cron), asi que quitamos etiquetas y los caracteres < > antes de guardar.
+ */
+function plain(str, max) {
+    const t = String(str || '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/[<>]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return t.length > max ? t.slice(0, max).replace(/\s+\S*$/, '') + '...' : t;
+}
+
+/** Solo enlaces https de meetup.com; cualquier otra cosa cae al grupo. */
+function safeMeetupUrl(raw) {
+    const fallback = `https://www.meetup.com/${GROUP}/events/`;
+    try {
+        const u = new URL(String(raw || '').trim());
+        if (u.protocol === 'https:' && (u.hostname === 'www.meetup.com' || u.hostname === 'meetup.com')) return u.href;
+    } catch {
+        /* URL invalida */
+    }
+    return fallback;
+}
+
 function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
@@ -187,10 +212,10 @@ function toEvent(ve) {
     const start = parseICalDate(ve.DTSTART || '');
     if (!start) return null;
 
-    const summary = decodeICalText(ve.SUMMARY || 'Evento AWS UG Valle del Cauca');
+    const summary = plain(decodeICalText(ve.SUMMARY || ''), 140) || 'Evento AWS UG Valle del Cauca';
     const descripcionFull = decodeICalText(ve.DESCRIPTION || '');
     const location = decodeICalText(ve.LOCATION || '');
-    const url = (ve.URL || `https://www.meetup.com/${GROUP}/events/`).trim();
+    const url = safeMeetupUrl(ve.URL);
 
     const lugar = extractLugar(descripcionFull, location);
     const modalidad = inferModalidad(descripcionFull, lugar);
@@ -210,10 +235,10 @@ function toEvent(ve) {
     return {
         id: (ve.UID || url).replace(/@meetup\.com$/, ''),
         title: summary,
-        description: shortDescription(descripcionFull),
+        description: plain(shortDescription(descripcionFull), 200),
         modalidad,
         tipo: 'Charla',
-        lugar: modalidad === 'Virtual' ? (lugar || 'Online') : lugar,
+        lugar: plain(modalidad === 'Virtual' ? (lugar || 'Online') : lugar, 120),
         url,
         // Datos para render
         mesCorto: MESES_ES[mes],

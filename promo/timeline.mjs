@@ -42,7 +42,7 @@ export const t = (scene, beats = 0) => AT[scene] + beats * BEAT;
 /* ---------- Páginas del recorrido (una por compás) ---------- */
 export const TOUR = [
   { id: 'home', label: 'Inicio', path: '/', text: 'Tu base: el próximo encuentro, las charlas nuevas y el reto del día.' },
-  { id: 'charlas', label: 'Charlas', path: '/charlas/', text: '17 charlas grabadas, con filtros por nivel, tema y speaker.' },
+  { id: 'charlas', label: 'Charlas', path: '/charlas/', text: '17 charlas, 15 con video, con filtros por nivel, tema y speaker.' },
   { id: 'eventos', label: 'Eventos', path: '/eventos/', text: 'Los próximos encuentros y la historia de la comunidad.' },
   { id: 'roadmap', label: 'Roadmap', path: '/roadmap/', text: 'Rutas hacia tu certificación AWS, hito por hito.' },
   { id: 'cursos', label: 'Cursos', path: '/cursos/', text: '24 cursos curados, priorizando lo gratuito y oficial.' },

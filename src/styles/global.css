@@ -462,8 +462,11 @@
     border-color: var(--border-strong);
   }
 
+  /* El estado activo gana siempre al hover (si no, el texto queda del color del fondo) */
   .chip[aria-pressed='true'],
-  .chip[aria-current='true'] {
+  .chip[aria-current='true'],
+  a.chip[aria-current='true']:hover,
+  button.chip[aria-pressed='true']:hover {
     background: var(--text);
     color: var(--bg);
     border-color: var(--text);

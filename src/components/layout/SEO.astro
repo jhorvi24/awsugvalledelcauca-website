@@ -48,4 +48,4 @@ const ld = [org, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])]
 <meta name="twitter:image" content={ogImage} />
 <link rel="alternate" hreflang="es-CO" href={canonical} />
 <link rel="alternate" type="application/rss+xml" title="Charlas del AWS UG Valle del Cauca" href="/rss.xml" />
-<script type="application/ld+json" set:html={JSON.stringify(ld)} />
+<script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />

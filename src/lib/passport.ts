@@ -93,6 +93,48 @@ export const emptyState = (): PassportState => ({
   callsign: null,
 });
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const KEY_RE = /^[\w:/.\-]{1,96}$/;
+const MAX_LIST = 500;
+const int = (v: unknown, max = 1e7) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
+const keys = (v: unknown) =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && KEY_RE.test(x)))].slice(0, MAX_LIST) : [];
+
+/** Mismo formato que acepta el campo de la credencial. */
+export const cleanCallsign = (v: string) => v.trim().replace(/[^\w\-áéíóúñ]/gi, '-').slice(0, 24);
+
+/**
+ * Convierte cualquier dato (localStorage, código de respaldo) en un estado válido.
+ * Lista blanca de claves y tipos estrictos: nada de lo que entra llega sin validar al DOM.
+ */
+export function sanitizePassport(raw: unknown): PassportState {
+  const base = emptyState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const r = raw as Record<string, unknown>;
+  const history: Record<string, boolean> = {};
+  if (r.dailyHistory && typeof r.dailyHistory === 'object' && !Array.isArray(r.dailyHistory)) {
+    for (const [k, v] of Object.entries(r.dailyHistory).slice(-MAX_LIST)) {
+      if (DAY_RE.test(k) && typeof v === 'boolean') history[k] = v;
+    }
+  }
+  const created = typeof r.createdAt === 'string' && !Number.isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toISOString() : base.createdAt;
+  const callsign = typeof r.callsign === 'string' ? cleanCallsign(r.callsign) || null : null;
+  return {
+    v: 1,
+    xp: int(r.xp),
+    done: keys(r.done),
+    badges: keys(r.badges),
+    streak: int(r.streak, 1e5),
+    bestStreak: int(r.bestStreak, 1e5),
+    lastDaily: typeof r.lastDaily === 'string' && DAY_RE.test(r.lastDaily) ? r.lastDaily : null,
+    dailyHistory: history,
+    arcadeBest: int(r.arcadeBest),
+    roadmap: keys(r.roadmap),
+    createdAt: created,
+    callsign,
+  };
+}
+
 export type Badge = {
   id: string;
   name: string;

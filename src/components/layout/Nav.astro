@@ -80,6 +80,9 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
           ))
         }
         <li style="--i:7"><a href="/pasaporte/">Mi pasaporte</a></li>
+        <li style="--i:8">
+          <button type="button" class="menu-search" data-open-palette data-menu-search><Search size={20} aria-hidden="true" /> Buscar en el sitio</button>
+        </li>
       </ul>
       <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
         <BrandIcon name="meetup" size={18} /> Únete en Meetup
@@ -218,14 +221,25 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
     border-color: var(--border);
   }
 
+  /* Por debajo de 1100 px: solo el icono (el texto sigue siendo el nombre accesible) */
   .search-btn {
-    display: none;
+    display: inline-grid;
     grid-auto-flow: column;
     gap: 8px;
-    padding: 0 8px 0 12px;
+    padding: 0;
     border-color: var(--border);
     background: var(--bg-sunken);
     font-size: var(--text-xs);
+  }
+
+  .search-btn .search-label,
+  .search-btn kbd {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .search-btn kbd {
@@ -367,6 +381,25 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
     font-weight: 600;
   }
 
+  .menu-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .menu-search:hover {
+    color: var(--text);
+  }
+
   .mobile-menu li a[aria-current='page'] {
     color: var(--accent);
   }
@@ -394,7 +427,17 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
     }
 
     .search-btn {
-      display: inline-grid;
+      padding: 0 8px 0 12px;
+    }
+
+    .search-btn .search-label,
+    .search-btn kbd {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      overflow: visible;
+      white-space: normal;
     }
   }
 

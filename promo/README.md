@@ -37,4 +37,4 @@ ffmpeg -framerate 30 -i frames/f%05d.jpg -i promo/out/music.wav \
 
 Si cambias la duración de una escena, cámbiala en `timeline.mjs` y regenera música y video: los dos leen los mismos tiempos.
 
-Los datos que aparecen son los reales de la web (17 charlas, 14 encuentros, las 5 rutas con sus 22 hitos y certificaciones, los XP por acción). La tarjeta del próximo encuentro y su cuenta regresiva son una demostración de la interfaz.
+Los datos que aparecen son los reales de la web (17 charlas, 15 con video, 14 encuentros, las 5 rutas con sus 22 hitos y certificaciones, los XP por acción). La tarjeta del próximo encuentro y su cuenta regresiva son una demostración de la interfaz.

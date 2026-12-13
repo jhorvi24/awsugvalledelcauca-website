@@ -22,7 +22,7 @@ const lastEvent = talks.find((t) => t.data.event);
 const speakerCount = new Set(talks.flatMap((t) => t.data.speakers.map((s) => s.id))).size;
 
 const stats = [
-  { n: talks.length, label: 'charlas grabadas', href: '/charlas/' },
+  { n: talks.filter((t) => t.data.youtubeId).length, label: 'charlas grabadas', href: '/charlas/' },
   { n: speakerCount, label: 'speakers en escena', href: '/charlas/' },
   { n: courses.length, label: 'cursos curados', href: '/cursos/' },
   { n: tracks.reduce((a, t) => a + t.nodes.length, 0), label: 'hitos de roadmap', href: '/roadmap/' },
@@ -32,7 +32,7 @@ const pillars = [
   { icon: BookOpen, title: 'Aprendizaje continuo', text: 'Talleres, charlas y hands-on labs sobre servicios AWS, arquitectura cloud y mejores prácticas.', href: '/charlas/', cta: 'Ver charlas' },
   { icon: Users, title: 'Networking', text: 'Conecta con profesionales de la industria, comparte experiencias y crece profesionalmente.', href: '/comunidad/', cta: 'Entrar a la comunidad' },
   { icon: Mic, title: 'Innovación regional', text: 'Impulsamos la adopción de tecnologías cloud en el Valle del Cauca y el suroccidente colombiano.', href: '/eventos/', cta: 'Ver eventos' },
-  { icon: Award, title: 'Certificaciones', text: 'Grupos de estudio y recursos para prepararte para certificaciones AWS.', href: '/roadmap/', cta: 'Abrir el roadmap' },
+  { icon: Award, title: 'Certificaciones', text: 'Rutas de estudio y recursos para prepararte para certificaciones AWS.', href: '/roadmap/', cta: 'Abrir el roadmap' },
 ];
 
 const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
@@ -160,7 +160,7 @@ const h1Words = ['Construimos', 'la', 'nube', 'desde', 'el', 'Valle.'];
       <section class="section wrap" aria-labelledby="charlas">
         <div class="section-head">
           <h2 id="charlas">Lo último en el escenario</h2>
-          <p>Grabamos todos nuestros encuentros para que no te pierdas nada. Cada charla vista suma XP a tu pasaporte.</p>
+          <p>Si te perdiste un encuentro, casi todas las charlas quedan grabadas. Cada charla vista suma XP a tu pasaporte.</p>
         </div>
         <div class="talks-layout">
           <div class="reveal">
