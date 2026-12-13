@@ -7,7 +7,7 @@
 import { award, burst, toast } from './passport-store';
 
 const PHRASES = [
-  'Houston, aquí Cali: todo en orden.',
+  'Houston, aquí el Valle del Cauca: todo en orden.',
   'Gravedad cero, latencia baja.',
   'Desde aquí arriba se ve todo el Valle.',
   'Multi-AZ: Cali, Palmira y Jamundí.',

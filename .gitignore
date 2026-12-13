@@ -42,3 +42,9 @@ lychee/
 
 # Python
 __pycache__/
+
+# Video de presentación: salidas generadas (frames, wav, mp4)
+promo/out/
+
+# Plan original de diseño (local, no se versiona)
+claude/

@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
     '',
     `> ${SITE.description}`,
     '',
-    'Comunidad independiente y sin ánimo de lucro, organizada por voluntarios en Cali, Colombia. No es un sitio oficial de Amazon Web Services. Todos los eventos son gratuitos y abiertos.',
+    'Comunidad independiente y sin ánimo de lucro, organizada por voluntarios en el Valle del Cauca, Colombia. No es un sitio oficial de Amazon Web Services. Todos los eventos son gratuitos y abiertos.',
     '',
     '## Secciones',
     '',

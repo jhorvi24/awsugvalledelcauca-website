@@ -4,7 +4,7 @@ export const SITE = {
   url: 'https://ugvalledelcauca.com',
   locale: 'es-CO',
   description:
-    'Comunidad de entusiastas de Amazon Web Services en el Valle del Cauca, Colombia. Charlas, eventos gratuitos, rutas de certificación y una comunidad que construye en la nube desde Cali.',
+    'Comunidad de entusiastas de Amazon Web Services en el Valle del Cauca, Colombia. Charlas, eventos gratuitos, rutas de certificación y una comunidad que construye en la nube desde el Valle.',
   tagline: 'Compartimos conocimiento, experiencias y pasión por la nube.',
   githubRepo: 'jhorvi24/awsugvalledelcauca-website',
 } as const;

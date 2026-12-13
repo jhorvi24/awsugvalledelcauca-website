@@ -12,7 +12,7 @@ export interface Props {
 
 const { title, description = SITE.description, image = '/og-default.png', type = 'website', noindex = false, jsonLd } = Astro.props;
 
-const fullTitle = title ? `${title} | ${SITE.shortName}` : `${SITE.name} — Comunidad AWS en Cali`;
+const fullTitle = title ? `${title} | ${SITE.shortName}` : `${SITE.name} — Comunidad AWS del Valle del Cauca`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
 const ogImage = new URL(image, Astro.site ?? SITE.url).href;
 
