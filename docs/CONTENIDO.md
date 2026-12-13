@@ -63,6 +63,8 @@ Niveles: 100 introductorio · 200 intermedio · 300 avanzado · 400 experto. Si 
 
 - **`consentPublish` es obligatorio.** Solo con `true` se publica el perfil `/speakers/<id>/` con foto, bio y enlaces. Con `false`, el nombre aparece únicamente como crédito en sus charlas.
 - Pon `true` **solo con consentimiento explícito por escrito** del speaker (un mensaje o un correo basta; guárdalo).
+- **Sin consentimiento, no guardes `bio`, `avatar` ni `links` en el YAML:** el repo es público (giscus lo exige). Bastan `id`, `name` y, si son públicos, `role` y `company`. Agrega el resto junto con `consentPublish: true`.
+- Todas las URLs deben ser `https://`: el esquema y `pnpm validate:content` rechazan `http:` y `javascript:`.
 - Fotos: cuadradas, WebP de unos 400×400 px, sin metadatos EXIF/GPS (`exiftool -all= foto.webp`), en `public/assets/images/speakers/`. Pre-commit rechaza archivos de más de 500 KB.
 
 ## Añadir un curso

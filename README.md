@@ -12,11 +12,15 @@ Es un sitio estático hecho con Astro, servido desde S3 privado + CloudFront y d
 - **Eventos** (`/eventos/`): próximos meetups desde el feed iCal de Meetup. Se renderizan en el build, así que no hay loader eterno.
 - **Roadmap interactivo** (`/roadmap/`): rutas de certificación conectadas con cursos y charlas propias.
 - **Cursos** (`/cursos/`): curados, con filtros de costo, nivel e idioma, y revisión semanal de enlaces.
-- **Reto diario y modo arcade** (`/reto/`): preguntas de AWS.
-- **Pasaporte Cloud** (`/pasaporte/`): XP e insignias por explorar el sitio. Se guarda solo en `localStorage`: sin cuentas ni servidor.
-- **Paleta ⌘K**: navegación y búsqueda desde el teclado.
-- **Comunidad** (`/comunidad/`): GitHub Discussions + giscus, discusiones recientes y código de conducta.
+- **Reto diario y modo arcade** (`/reto/`): 90 preguntas de AWS. Una pregunta al día, igual para todas las personas y con racha, y un arcade de 60 s con multiplicador.
+- **Pasaporte Cloud** (`/pasaporte/`): XP, 6 niveles y 16 insignias por ver charlas, jugar, avanzar en el roadmap y conectar con la comunidad. Se guarda solo en `localStorage` (sin cuentas ni servidor), con respaldo por código. Ver [docs/PASAPORTE.md](docs/PASAPORTE.md).
+- **Red viva del Valle** en el home: 12 municipios conectados con Cali. Se le pueden enviar paquetes y pausar.
+- **Paleta ⌘K**: navegación, búsqueda completa (Pagefind) y comandos.
+- **Terminal secreta** (`` ` ``), **modo salsa** (código Konami o desde la paleta) y **astronauta** (5 toques al logo). Cada secreto tiene una alternativa accesible.
+- **Comunidad** (`/comunidad/`): GitHub Discussions moderadas + giscus, propuesta de charlas y código de conducta.
+- **Tema claro y oscuro** (AA en ambos), View Transitions entre páginas y respeto por `prefers-reduced-motion`.
 - SEO: Open Graph, canonical, JSON-LD, `sitemap-index.xml`, `rss.xml`, `llms.txt`.
+- **Video de presentación** en motion graphics (`promo/`).
 
 ## Desarrollo
 
@@ -28,6 +32,7 @@ pnpm dev        # http://localhost:4321
 pnpm check      # astro check: tipos y esquemas de contenido
 pnpm build      # astro build + pagefind → dist/
 pnpm preview    # sirve dist/ como en producción
+pnpm test       # gate completo: contenido + check + build + html-validate + CSP
 node scripts/fetch-events.mjs   # refresca src/data/events.json desde Meetup
 ```
 
@@ -59,7 +64,7 @@ docs/                 # AUDIT, DEPLOY, COMMUNITY_SETUP, CONTENIDO
                         ▼
 Usuario ──▶ CloudFront ──OAC──▶ S3 privado (versionado)
             ├─ CloudFront Function: /x/ → /x/index.html, www → apex
-            ├─ Response headers: HSTS, CSP (Report-Only), nosniff…
+            ├─ Response headers: HSTS, CSP (Report-Only, sin unsafe-inline en scripts), COOP, nosniff…
             └─ ACM (dominio propio, us-east-1)
 ```
 
@@ -74,11 +79,11 @@ rama ──▶ Pull Request ──▶ CI (ci.yml) ──▶ merge a main ──�
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `ci.yml` | PR a `main` y push a otras ramas | `pnpm check`, `pnpm build`, html-validate, enlaces internos (warning), Lighthouse (informativo), `terraform fmt/validate` (y `plan` si hay rol). **No despliega** |
-| `deploy.yml` | Push a `main` (sitio), cada 6 h y manual | Build → validación → sync a S3 con Cache-Control por tipo → invalidación de CloudFront |
+| `ci.yml` | PR a `main` y push a otras ramas | Integridad del contenido, `pnpm check`, build, html-validate, hashes de la CSP, enlaces internos (warning), Lighthouse (informativo), `terraform fmt/validate` (y `plan` solo en PRs, si hay rol). **No despliega** |
+| `deploy.yml` | Push a `main` (sitio), cada 6 h y manual | Eventos de Meetup → build → validación → sync a S3 con Cache-Control por tipo → invalidación de CloudFront. Si el contenido no cambió (cron), no sube ni invalida |
 | `links-cursos.yml` | Lunes, y manual | Revisa enlaces de `courses.yaml` con lychee y abre o cierra un issue |
 
-Convenciones: Conventional Commits (`feat:`, `fix:`, `docs:`…). Un merge a `main` va a producción (environment `production`). CODEOWNERS exige revisión para `/.github/` y `/terraform/`.
+Convenciones: Conventional Commits (`feat:`, `fix:`, `docs:`…). Un merge a `main` va a producción (environment `production`). CODEOWNERS exige revisión para `/.github/` y `/terraform/`. Las actions están fijadas por SHA y Dependabot las mantiene (junto con npm y Terraform).
 
 ## Secrets y variables
 
@@ -111,10 +116,20 @@ Menos de USD 1/mes con el tráfico de un UG local: S3 cuesta unos centavos y Clo
 
 ## Documentación
 
-- [docs/CONTENIDO.md](docs/CONTENIDO.md): publicar una charla en 5 minutos, speakers, cursos, roadmap y reto.
-- [docs/COMMUNITY_SETUP.md](docs/COMMUNITY_SETUP.md): activar Discussions, giscus, el token y los hilos iniciales.
-- [docs/DEPLOY.md](docs/DEPLOY.md): pipeline, primer despliegue, CSP, rollback y costos.
-- [docs/AUDIT.md](docs/AUDIT.md): auditoría del sitio anterior y decisiones de stack.
+| Documento | Para qué |
+|---|---|
+| [docs/GUIA-PASO-A-PASO.md](docs/GUIA-PASO-A-PASO.md) | **Empieza aquí.** Del entorno local a producción, rollback, mantenimiento y problemas frecuentes |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Cómo está construido: infraestructura, páginas, flujo de datos, código del navegador, seguridad, rendimiento y decisiones |
+| [docs/DISENO.md](docs/DISENO.md) | Sistema de diseño «Mission Control Pacífico»: color, tipografía, hexágono, movimiento, componentes, accesibilidad y voz |
+| [docs/PASAPORTE.md](docs/PASAPORTE.md) | Gamificación: niveles, acciones y XP, insignias, reto, arcade, secretos y cómo extenderlo |
+| [docs/CONTENIDO.md](docs/CONTENIDO.md) | Publicar una charla en 5 minutos, speakers, cursos, roadmap y reto |
+| [docs/COMMUNITY_SETUP.md](docs/COMMUNITY_SETUP.md) | Activar Discussions, giscus, el token, los hilos iniciales y la moderación |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Pipeline, primer despliegue, CSP, rollback, costos y riesgos |
+| [docs/AGENTES.md](docs/AGENTES.md) | Trabajar con Claude Code y subagentes: reglas y plantillas para repetir las auditorías |
+| [docs/AUDITORIAS.md](docs/AUDITORIAS.md) | Historial de auditorías de la v2: qué se corrigió y qué queda pendiente |
+| [docs/AUDIT.md](docs/AUDIT.md) | Auditoría del sitio anterior (v1) y decisiones de stack |
+| [promo/README.md](promo/README.md) | Regenerar el video de presentación |
+| [CLAUDE.md](CLAUDE.md) | Contexto para agentes de IA que trabajan en el repo |
 
 ## Licencia
 

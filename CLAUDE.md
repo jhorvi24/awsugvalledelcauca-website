@@ -8,7 +8,9 @@ Sitio de la comunidad **AWS User Group Valle del Cauca** (Cali, Colombia). Es es
 
 El objetivo de producto es construir comunidad mediante un **Pasaporte Cloud** gamificado: XP, niveles, insignias, reto diario, arcade y progreso en el roadmap. Todo vive en `localStorage`, sin cuentas ni backend.
 
-`claude/` (sin versionar) guarda el plan original: `DESIGN.md` con la dirección visual y `PLAYBOOK-ugvalledelcauca.md`. La infraestructura **sigue en Terraform**; la migración a CDK que proponía el plan no se hizo.
+`claude/` (sin versionar) guarda el plan original (`PLAYBOOK-ugvalledelcauca.md` y el `DESIGN.md` de partida). La versión vigente del diseño está en `docs/DISENO.md`. La infraestructura **sigue en Terraform**; la migración a CDK que proponía el plan no se hizo.
+
+Documentación: `docs/GUIA-PASO-A-PASO.md` (empieza aquí), `docs/ARQUITECTURA.md`, `docs/DISENO.md`, `docs/PASAPORTE.md`, `docs/AGENTES.md` (reglas para agentes y plantillas de auditoría) y `docs/AUDITORIAS.md` (historial y pendientes).
 
 ## Comandos
 
@@ -55,7 +57,7 @@ Las reglas de html-validate están en `.htmlvalidate.json`. Los errores rompen e
 - El hero usa un canvas propio (`hero-network.ts`). Respeta `prefers-reduced-motion` y se pausa cuando sale de pantalla.
 
 **Diseño:**
-- Tokens en `src/styles/global.css` (`:root` oscuro, `[data-theme='light']`), mapeados a Tailwind con `@theme`. Todos los pares de texto cumplen AA; si añades un color, verifica el contraste en ambos temas.
+- Sistema completo en `docs/DISENO.md`. Tokens en `src/styles/global.css` (`:root` oscuro, `[data-theme='light']`), mapeados a Tailwind con `@theme`. Todos los pares de texto cumplen AA; si añades un color, verifica el contraste en ambos temas.
 - Motivo visual: el hexágono del logo (`.hex`). Un `clip-path` recorta `box-shadow` y bordes, así que los hexágonos con borde se dibujan en SVG o por capas.
 - Tipografías self-hosted con `@fontsource-variable`: Unbounded (display), Geist (texto) y JetBrains Mono.
 - Navegación con View Transitions nativas entre documentos. Los filtros de `/charlas/` y `/cursos/` sincronizan la URL e ignoran parámetros ajenos.
@@ -72,7 +74,7 @@ Las reglas de html-validate están en `.htmlvalidate.json`. Los errores rompen e
 
 ## Convenciones
 
-- Trabaja en una rama y abre un PR a `main`. Un merge a `main` despliega a producción.
+- Trabaja en una rama y abre un PR a `main`. Un merge a `main` despliega a producción. No hagas push ni abras PRs sin aprobación, nunca fusiones, y no ejecutes `terraform plan`/`apply` contra AWS (ver `docs/AGENTES.md`).
 - Commits con Conventional Commits.
 - Usa solo números reales: no inventes contadores, asistentes ni testimonios. El sitio aclara que es una comunidad independiente y no un sitio oficial de AWS.
 - Accesibilidad: foco visible, `prefers-reduced-motion` y cada interacción oculta con alternativa accesible por teclado.

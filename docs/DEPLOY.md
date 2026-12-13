@@ -9,37 +9,45 @@ push a main / cron 6 h / manual
   job build ──────────────────────────────────────────────┐
   pnpm install --frozen-lockfile                          │
   node scripts/fetch-events.mjs  (si falla: JSON versionado)
+  pnpm validate:content  (speakers, slugs, quiz, URLs https)
   pnpm build  (astro build + pagefind)  → dist/           │
-  html-validate dist/**/*.html  (gate: si falla, no hay deploy)
+  html-validate dist/**/*.html  ┐ gates: si alguno falla,  │
+  pnpm validate:csp             ┘ no hay deploy            │
   artefacto "dist"                                        │
         │                                                 │
         ▼                                                 │
   job deploy (environment: production, OIDC)  ◀───────────┘
-  1. _astro/*        → public, max-age=31536000, immutable   (--size-only)
-  2. assets/fonts/*  → public, max-age=31536000, immutable
-  3. assets/*        → public, max-age=604800
-  4. pagefind/*      → public, max-age=0, s-maxage=300, must-revalidate
-  5. HTML/XML/txt/json y resto → igual que pagefind
-  6. sync --delete   (solo borra huérfanos, al final)
-  7. invalidación /* y espera a que termine
+  0. hash de dist/ vs s3://…/.deploy-hash: si es un cron y no cambió nada, termina aquí
+  1. _astro/*                          → max-age=31536000, immutable   (--size-only)
+  2. assets/fonts/*                    → max-age=31536000, immutable
+  3. assets/*                          → max-age=604800 (7 días)
+  4. pagefind/{fragment,index}/*, *.pf_meta (con hash) → immutable
+     resto de pagefind/ (nombres estables)            → max-age=0, s-maxage=300, must-revalidate
+  5a. favicons, og-default.png (*.png, *.ico, *.svg)  → 7 días
+  5b. HTML/XML/txt/json y resto       → max-age=0, s-maxage=300, must-revalidate
+  6. sync --delete   (solo borra huérfanos, al final; conserva .deploy-hash)
+  7. guarda el hash nuevo · invalidación /* y espera a que termine
 ```
 
 - **Terraform** gestiona solo la infraestructura. **GitHub Actions** gestiona solo el contenido.
 - Lo que se valida es exactamente lo que se sube: `deploy` descarga el artefacto de `build`.
 - Orden seguro: primero se suben los assets y después el HTML que los referencia. El `--delete` va al final. Una página vieja en caché nunca apunta a un asset borrado.
 - Ya no hay cache busting con `sed`: Astro pone hash en los nombres de `/_astro/*`.
+- **El cron no hace deploys vacíos:** el build es determinista. Si el hash de `dist/` coincide con el último publicado (`.deploy-hash` en el bucket), el cron no sube ni invalida. Los push y los disparos manuales siempre despliegan.
 
 ### Infraestructura (Terraform, `terraform/`)
 
 | Recurso | Para qué |
 |---|---|
 | `aws_cloudfront_function.url_rewrite` (`functions/url-rewrite.js`) | `/charlas/` y `/charlas` → `/charlas/index.html`. Si hay `domain_name`, `www.` → apex con 301 |
-| `aws_cloudfront_response_headers_policy.security` | HSTS (1 año, includeSubDomains), nosniff, Referrer-Policy, X-Frame-Options DENY, Permissions-Policy y CSP **Report-Only** |
+| `aws_cloudfront_response_headers_policy.security` | HSTS (1 año, includeSubDomains), nosniff, Referrer-Policy, X-Frame-Options DENY, Permissions-Policy, COOP `same-origin` y CSP **Report-Only** (sin `'unsafe-inline'` en `script-src`; el único script inline va por hash) |
 | `Managed-CachingOptimized` | Respeta el Cache-Control que sube el workflow; Gzip + Brotli |
 | Behaviors `/_astro/*` y `/assets/*` | Sin función (no la necesitan) |
 | `custom_error_response` 403/404 | Sirven `/404.html` con código 404. S3 con OAC responde 403 si el objeto no existe |
 | `aws_s3_bucket_lifecycle_configuration` | Expira versiones no actuales a los 30 días (conserva siempre las 5 más recientes) |
-| Rol OIDC (`github-oidc.tf`) | Sin cambios: `s3:Put/Get/Delete/ListBucket` + `cloudfront:CreateInvalidation/GetInvalidation`, limitado al environment `production` |
+| Rol OIDC (`github-oidc.tf`) | `s3:Put/Get/Delete/ListBucket` + `cloudfront:CreateInvalidation/GetInvalidation`. El `sub` exige el environment `production` y los IDs numéricos del repo y del owner (`github_repository_id`, `github_owner_id`) |
+| `aws_s3_bucket.website` + política | Privado, versionado, `prevent_destroy`; solo CloudFront (OAC) puede leer y `DenyInsecureTransport` rechaza HTTP |
+| `.terraform.lock.hcl` | Versionado: fija versión y hashes de los providers. El CI hace `init -lockfile=readonly` |
 
 ## Secrets y variables de GitHub
 
