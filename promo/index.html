@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AWS User Group Valle del Cauca · Intro</title>
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/unbounded/index.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/geist/index.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/jetbrains-mono/index.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/press-start-2p/index.css" />
+    <link rel="stylesheet" href="./intro.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <div class="bg"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+      <div id="world"></div>
+      <div class="hud">
+        <div class="hud-top">
+          <span class="hud-score">XP<b data-hud-xp>0</b></span>
+          <span class="hud-title">AWS UG · VALLE DEL CAUCA</span>
+          <span class="hud-credit">CREDIT <b data-hud-credit>00</b></span>
+        </div>
+        <div class="hud-bottom">
+          <span data-hud-stage>READY</span>
+          <span class="hud-url">ugvalledelcauca.com</span>
+        </div>
+      </div>
+      <div id="fx"></div>
+      <div class="wipe"></div>
+      <div class="flash"></div>
+      <div class="crt"></div>
+      <div class="blackout"></div>
+    </div>
+    <button id="start" type="button" hidden>PRESS START ▶</button>
+    <audio id="music" src="./out/music.wav" preload="auto"></audio>
+    <script type="module" src="./intro.js"></script>
+  </body>
+</html>

@@ -1,0 +1,70 @@
+---
+interface Props {
+  title: string;
+  text: string;
+  class?: string;
+}
+const { title, text, class: cls } = Astro.props;
+---
+
+<div class:list={['empty panel grid-bg-wrap', cls]}>
+  <svg class="empty-hex" viewBox="0 0 60 66" aria-hidden="true">
+    <polygon points="30,2 58,17 58,49 30,64 2,49 2,17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"></polygon>
+    <circle cx="30" cy="33" r="5" fill="currentColor"></circle>
+  </svg>
+  <div>
+    <h3>{title}</h3>
+    <p>{text}</p>
+    <div class="empty-actions"><slot /></div>
+  </div>
+</div>
+
+<style>
+  .empty {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-style: dashed;
+  }
+
+  @media (min-width: 640px) {
+    .empty {
+      grid-template-columns: auto 1fr;
+    }
+  }
+
+  .empty-hex {
+    width: 64px;
+    color: var(--signal);
+    animation: empty-spin 14s linear infinite;
+  }
+
+  @keyframes empty-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .empty h3 {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .empty p {
+    color: var(--text-muted);
+    max-width: 60ch;
+  }
+
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 1.2rem;
+  }
+
+  .empty-actions:empty {
+    display: none;
+  }
+</style>

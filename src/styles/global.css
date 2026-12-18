@@ -1,0 +1,656 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/jetbrains-mono';
+@import './overlays.css';
+
+/* ==========================================================
+   Mission Control Pacífico — tokens
+   Dark-first. Light se activa con [data-theme='light'].
+   Contrastes medidos (WCAG AA ≥ 4.5:1) contra --bg, --bg-elevated
+   y --bg-sunken en ambos temas. Ver DESIGN.md.
+   ========================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #070a12;
+  --bg-elevated: #0d1220;
+  --bg-sunken: #131a2c;
+  --surface-glass: rgb(13 18 32 / 0.72);
+  --border: rgb(148 163 184 / 0.14);
+  --border-strong: rgb(148 163 184 / 0.28);
+  --text: #e8ecf4;
+  --text-muted: #9aa4b8;
+  --accent: #ff9f1c; /* atardecer caleño: CTAs, foco */
+  --accent-ink: #070a12; /* texto sobre --accent */
+  --signal: #38e1ff; /* señal: links, datos, glow */
+  --cane: #7cf5a8; /* verde caña: éxito, XP, nivel 100 */
+  --lilac: #b79cff; /* lila del hexágono del UG */
+  --coral: #ff6b81; /* peligro, nivel 400 */
+  --grid-line: rgb(148 163 184 / 0.06);
+  --glow-signal: 0 0 0 1px var(--signal), 0 8px 32px -12px rgb(56 225 255 / 0.45);
+  --glow-accent: 0 0 0 1px var(--accent), 0 10px 40px -14px rgb(255 159 28 / 0.55);
+  --noise-opacity: 0.035;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-micro: 120ms;
+  --dur-state: 200ms;
+  --dur-enter: 400ms;
+  --dur-page: 600ms;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --nav-h: 64px;
+  --measure: 68ch;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f6fb;
+  --bg-elevated: #ffffff;
+  --bg-sunken: #e9edf5;
+  --surface-glass: rgb(255 255 255 / 0.78);
+  --border: rgb(15 23 42 / 0.1);
+  --border-strong: rgb(15 23 42 / 0.2);
+  --text: #0b1020;
+  --text-muted: #4a5568;
+  --accent: #a34a06;
+  --accent-ink: #ffffff;
+  --signal: #00708f;
+  --cane: #187a43;
+  --lilac: #6d3fd9;
+  --coral: #c2334b;
+  --grid-line: rgb(15 23 42 / 0.05);
+  --glow-signal: 0 0 0 1px var(--signal), 0 8px 28px -14px rgb(0 112 143 / 0.35);
+  --glow-accent: 0 0 0 1px var(--accent), 0 10px 32px -16px rgb(163 74 6 / 0.4);
+  --noise-opacity: 0.02;
+}
+
+@theme {
+  --font-display: 'Unbounded Variable', 'Unbounded', ui-sans-serif, sans-serif;
+  --font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-elevated: var(--bg-elevated);
+  --color-sunken: var(--bg-sunken);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-signal: var(--signal);
+  --color-cane: var(--cane);
+  --color-lilac: var(--lilac);
+  --color-coral: var(--coral);
+
+  /* Escala fluida 14/16/18/22/28/40/64/96 */
+  --text-xs: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --text-lg: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  --text-xl: clamp(1.25rem, 1.15rem + 0.45vw, 1.375rem);
+  --text-2xl: clamp(1.5rem, 1.3rem + 0.8vw, 1.75rem);
+  --text-3xl: clamp(1.875rem, 1.5rem + 1.6vw, 2.5rem);
+  --text-4xl: clamp(2.5rem, 1.8rem + 3.2vw, 4rem);
+  --text-5xl: clamp(3rem, 1.6rem + 6vw, 6rem);
+
+  --breakpoint-xs: 26rem;
+}
+
+/* ==========================================================
+   Base
+   ========================================================== */
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--nav-h) + 24px);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  /* El roadmap tiene además las pestañas fijas: el foco no debe quedar debajo (WCAG 2.4.11) */
+  html:has(.rm-tabs) {
+    scroll-padding-top: calc(var(--nav-h) + 110px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  /* Unbounded es muy ancha: en pantallas angostas una palabra larga
+     ("recomendamos", "Construimos") no cabe. Se divide con guion en vez de cortarse. */
+  h1,
+  h2 {
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 640px) {
+    h1,
+    h2 {
+      hyphens: auto;
+      /* solo palabras muy largas, para no cortar "recomen-damos" */
+      hyphenate-limit-chars: 12 6 5;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  dialog {
+    color: inherit;
+  }
+}
+
+/* ==========================================================
+   Transiciones entre páginas (View Transitions nativas MPA)
+   ========================================================== */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(root) {
+  animation-name: vt-fade-out;
+}
+
+::view-transition-new(root) {
+  animation-name: vt-fade-in;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ==========================================================
+   Componentes reutilizables (clases semánticas)
+   ========================================================== */
+@layer components {
+  .wrap {
+    width: min(100% - 32px, 1240px);
+    margin-inline: auto;
+  }
+
+  @media (min-width: 640px) {
+    .wrap {
+      width: min(100% - 64px, 1240px);
+    }
+  }
+
+  .prose-ug {
+    max-width: var(--measure);
+    color: var(--text);
+  }
+
+  .prose-ug p,
+  .prose-ug ul,
+  .prose-ug ol {
+    margin-block: 1em;
+  }
+
+  .prose-ug h2 {
+    font-size: var(--text-2xl);
+    margin-top: 1.6em;
+  }
+
+  .prose-ug h3 {
+    font-size: var(--text-xl);
+    margin-top: 1.4em;
+  }
+
+  .prose-ug ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .prose-ug ul li {
+    position: relative;
+    padding-left: 1.5em;
+    margin-block: 0.4em;
+  }
+
+  .prose-ug ul li::before {
+    content: '';
+    position: absolute;
+    left: 0.2em;
+    top: 0.62em;
+    width: 0.5em;
+    height: 0.5em;
+    background: var(--cane);
+    clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+  }
+
+  .prose-ug a {
+    color: var(--signal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .prose-ug code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--bg-sunken);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+
+  /* Botones */
+  .btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--text);
+    --btn-border: var(--border-strong);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    min-height: 44px;
+    padding: 0.65em 1.25em;
+    border-radius: 999px;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    line-height: 1.1;
+    cursor: pointer;
+    transition:
+      transform var(--dur-state) var(--ease-out),
+      box-shadow var(--dur-state) var(--ease-out),
+      background-color var(--dur-state) var(--ease-out),
+      border-color var(--dur-state) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    border-color: var(--signal);
+    box-shadow: var(--glow-signal);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .btn-primary {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--accent-ink);
+    --btn-border: var(--accent);
+  }
+
+  .btn-primary:hover {
+    border-color: var(--accent);
+    box-shadow: var(--glow-accent);
+  }
+
+  .btn-ghost {
+    --btn-border: transparent;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 0.45em 0.95em;
+    font-size: var(--text-xs);
+  }
+
+  /* Pantallas táctiles: objetivos de al menos 44 px. Los chips conservan su tamaño visual
+     y amplían el área de toque con un pseudo-elemento invisible. */
+  @media (pointer: coarse) {
+    .btn-sm {
+      min-height: 44px;
+    }
+
+    a.chip,
+    button.chip {
+      position: relative;
+    }
+
+    a.chip::after,
+    button.chip::after {
+      content: '';
+      position: absolute;
+      inset: -8px -3px;
+    }
+  }
+
+  .btn svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+  }
+
+  /* Paneles */
+  .panel {
+    position: relative;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .glass {
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
+    }
+  }
+
+  /* Tarjeta con foco de luz que sigue al puntero (--mx/--my los pone spotlight.ts) */
+  .spot {
+    --mx: 50%;
+    --my: 50%;
+    isolation: isolate;
+    transition:
+      border-color var(--dur-state) var(--ease-out),
+      transform var(--dur-state) var(--ease-out);
+  }
+
+  .spot::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--mx) var(--my),
+      color-mix(in oklab, var(--signal) 16%, transparent),
+      transparent 55%
+    );
+    opacity: 0;
+    transition: opacity var(--dur-state) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .spot:hover::before,
+  .spot:focus-within::before {
+    opacity: 1;
+  }
+
+  .spot:hover {
+    border-color: var(--border-strong);
+  }
+
+  /* Chips y etiquetas */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 28px;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  a.chip:hover,
+  button.chip:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  /* El estado activo gana siempre al hover (si no, el texto queda del color del fondo) */
+  .chip[aria-pressed='true'],
+  .chip[aria-current='true'],
+  a.chip[aria-current='true']:hover,
+  button.chip[aria-pressed='true']:hover {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* Nivel de charla: 100 caña · 200 señal · 300 atardecer · 400 coral */
+  .level {
+    --lv: var(--cane);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--lv);
+  }
+
+  .level::before {
+    content: '';
+    width: 0.7em;
+    height: 0.8em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  .level[data-level='200'] {
+    --lv: var(--signal);
+  }
+
+  .level[data-level='300'] {
+    --lv: var(--accent);
+  }
+
+  .level[data-level='400'] {
+    --lv: var(--coral);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-feature-settings: 'zero' 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Encabezado de sección: título grande + descripción a la derecha en desktop */
+  .section-head {
+    display: grid;
+    gap: 1rem 3rem;
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  @media (min-width: 900px) {
+    .section-head {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+
+  .section-head h2 {
+    font-size: var(--text-4xl);
+    font-weight: 600;
+  }
+
+  .section-head p {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    max-width: 52ch;
+  }
+
+  .section {
+    padding-block: clamp(4rem, 9vw, 8rem);
+  }
+
+  .link {
+    color: var(--signal);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--signal) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--dur-state);
+  }
+
+  .link:hover {
+    text-decoration-color: var(--signal);
+  }
+
+  .sr-only-focusable:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Grilla de coordenadas del fondo */
+  .grid-bg {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 75%);
+  }
+
+  /* Revelado ligero al hacer scroll (una vez). reveal.ts añade .is-in */
+  .reveal {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity var(--dur-enter) var(--ease-out),
+      transform var(--dur-enter) var(--ease-out);
+  }
+
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .no-js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Hexágono reutilizable (insignias, marcadores) */
+  .hex {
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+}
+
+/* Grano para que el oscuro no se vea plano */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

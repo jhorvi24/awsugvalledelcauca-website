@@ -45,13 +45,14 @@ resource "aws_iam_role" "github_actions" {
           # acotada sobre `sub` (o `job_workflow_ref`); no acepta una
           # trust policy que solo valide `repository`.
           #
-          # GitHub ahora emite "immutable subject claims", donde el `sub`
-          # intercala IDs numericos inmutables:
+          # GitHub emite "immutable subject claims", donde el `sub` intercala
+          # IDs numericos inmutables:
           #   repo:owner@<owner_id>/repo@<repo_id>:environment:production
-          # Por eso NO podemos matchear por nombre exacto; usamos comodines
-          # que absorben los IDs y cubren cualquier ref/environment.
+          # Fijamos esos IDs (variables github_owner_id y github_repository_id):
+          # si el repo o la cuenta se renombran y alguien reclama el nombre
+          # (repo-jacking), su token trae otros IDs y no puede asumir el rol.
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:${split("/", var.github_repository)[0]}@*/${split("/", var.github_repository)[1]}@*:environment:production"
+            "token.actions.githubusercontent.com:sub" = "repo:${split("/", var.github_repository)[0]}@${coalesce(var.github_owner_id, "*")}/${split("/", var.github_repository)[1]}@${coalesce(var.github_repository_id, "*")}:environment:production"
           }
         }
       }

@@ -1,0 +1,109 @@
+---
+import { Mic } from '@lucide/astro';
+
+interface Props {
+  tag: string;
+  level: number;
+  size?: 'md' | 'lg';
+  note?: string;
+}
+
+const { tag, level, size = 'md', note } = Astro.props;
+
+const LEVEL_TOKEN: Record<number, string> = {
+  100: 'var(--cane)',
+  200: 'var(--signal)',
+  300: 'var(--accent)',
+  400: 'var(--coral)',
+};
+const tone = LEVEL_TOKEN[level] ?? 'var(--signal)';
+
+// Panal fijo: posiciones en un lienzo de 320 × 180 (no aleatorio, para que el build sea estable)
+const hexes = [
+  { x: 52, y: 40, r: 18, o: 0.18 },
+  { x: 84, y: 58, r: 12, o: 0.32 },
+  { x: 236, y: 34, r: 14, o: 0.22 },
+  { x: 270, y: 120, r: 22, o: 0.16 },
+  { x: 40, y: 136, r: 11, o: 0.28 },
+  { x: 214, y: 150, r: 9, o: 0.4 },
+  { x: 118, y: 150, r: 7, o: 0.5 },
+  { x: 292, y: 64, r: 7, o: 0.45 },
+];
+const pts = (x: number, y: number, r: number) =>
+  Array.from({ length: 6 }, (_, i) => {
+    const a = Math.PI / 6 + (i * Math.PI) / 3;
+    return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+---
+
+<div class:list={['tph grid-bg', size === 'lg' && 'is-lg']} style={`--tone:${tone}`} aria-hidden="true">
+  <svg class="tph-hexes" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+    {hexes.map((h) => <polygon points={pts(h.x, h.y, h.r)} fill="none" stroke="currentColor" stroke-width="1.2" opacity={h.o} />)}
+    <polygon points={pts(160, 90, 46)} fill="currentColor" opacity="0.08" />
+    <polygon points={pts(160, 90, 46)} fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 6" opacity="0.7" />
+  </svg>
+  <span class="tph-core hex"><Mic size={size === 'lg' ? 30 : 20} /></span>
+  <span class="tph-tag mono">#{tag}</span>
+  {note && <span class="tph-note mono">{note}</span>}
+</div>
+
+<style>
+  .tph {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--tone);
+    background-color: color-mix(in oklab, var(--tone) 6%, var(--bg-sunken));
+    overflow: hidden;
+  }
+
+  .tph-hexes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .tph-core {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 58px;
+    background: var(--tone);
+    color: #070a12;
+    box-shadow: 0 0 30px var(--tone);
+  }
+
+  .is-lg .tph-core {
+    width: 84px;
+    height: 94px;
+  }
+
+  .tph-tag {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--bg) 70%, transparent);
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .is-lg .tph-tag {
+    font-size: var(--text-sm);
+    left: 20px;
+    top: 18px;
+  }
+
+  .tph-note {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+</style>

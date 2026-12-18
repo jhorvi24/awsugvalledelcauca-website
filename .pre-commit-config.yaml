@@ -7,6 +7,7 @@ repos:
         args: [--allow-multiple-documents]  #Permite validar varios documentos en un archivo como lo manifiestos de kubernetes
       - id: check-added-large-files
         args: [--maxkb=500] #rechaza archivos de mas de 500 KB
+        exclude: ^pnpm-lock\.yaml$ #lockfile generado por pnpm; puede superar 500 KB
       - id: detect-private-key #Detecta claves privdas
       - id: trailing-whitespace #elimina espacios al final de las lineas. Corrige automáticamente
       - id: end-of-file-fixer #Garantiza una linea en blanco al final del archivo. Corrige automáticamente

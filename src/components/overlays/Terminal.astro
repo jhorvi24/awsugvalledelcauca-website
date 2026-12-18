@@ -1,0 +1,201 @@
+---
+---
+
+<dialog class="term" data-terminal aria-label="Terminal del AWS UG Valle">
+  <div class="term-box">
+    <div class="term-bar">
+      <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="mono">ugvalle@cali: ~</span>
+      <form method="dialog" class="term-close-form"><button type="submit" class="term-close" aria-label="Cerrar terminal">×</button></form>
+    </div>
+    <div class="term-out mono" data-term-out role="log" aria-live="polite"></div>
+    <form class="term-line mono" data-term-form>
+      <label for="term-input" class="term-prompt"><span aria-hidden="true">❯</span><span class="sr-only">Comando</span></label>
+      <input id="term-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" data-term-input />
+      <button type="submit" class="term-run">Ejecutar</button>
+    </form>
+  </div>
+</dialog>
+
+<style is:global>
+  .term {
+    width: min(760px, calc(100% - 24px));
+    height: min(520px, 75dvh);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .term::backdrop {
+    background: rgb(3 5 10 / 0.6);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .term[open] .term-box {
+    animation: term-in 420ms var(--ease-spring);
+  }
+
+  @keyframes term-in {
+    from {
+      opacity: 0;
+      transform: translateY(30px) scale(0.96);
+    }
+  }
+
+  .term-box {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100%;
+    border-radius: 14px;
+    border: 1px solid rgb(124 245 168 / 0.3);
+    background: #04070d;
+    color: #c9f7d9;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      0 30px 90px -20px rgb(124 245 168 / 0.25);
+    overflow: hidden;
+  }
+
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #0a101b;
+    border-bottom: 1px solid rgb(124 245 168 / 0.15);
+    font-size: 12px;
+    color: #8da3b8;
+  }
+
+  .term-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .term-dots i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ff6b81;
+  }
+
+  .term-dots i:nth-child(2) {
+    background: #ff9f1c;
+  }
+
+  .term-dots i:nth-child(3) {
+    background: #7cf5a8;
+  }
+
+  .term-close-form {
+    margin-left: auto;
+  }
+
+  .term-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #8da3b8;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .term-close {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+
+  .term-close:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+  }
+
+  .term-out {
+    overscroll-behavior: contain;
+    padding: 14px 16px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .term-out .t-cmd {
+    color: #e8ecf4;
+  }
+
+  .term-out .t-dim {
+    color: #7d8ba1;
+  }
+
+  .term-out .t-ok {
+    color: #7cf5a8;
+  }
+
+  .term-out .t-warn {
+    color: #ff9f1c;
+  }
+
+  .term-out .t-sig {
+    color: #38e1ff;
+  }
+
+  .term-out .t-err {
+    color: #ff6b81;
+  }
+
+  .term-out a {
+    color: #38e1ff;
+    text-decoration: underline;
+  }
+
+  .term-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid rgb(124 245 168 / 0.12);
+  }
+
+  .term-prompt {
+    color: #ff9f1c;
+  }
+
+  .term-line:focus-within {
+    box-shadow: inset 2px 0 0 #ff9f1c;
+  }
+
+  .term-run {
+    padding: 4px 10px;
+    border: 1px solid rgb(124 245 168 / 0.25);
+    border-radius: 6px;
+    background: transparent;
+    color: #7cf5a8;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .term-run:hover {
+    background: rgb(124 245 168 / 0.08);
+  }
+
+  .term-line input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: #e8ecf4;
+    font: inherit;
+    font-size: 14px;
+    caret-color: #7cf5a8;
+  }
+</style>

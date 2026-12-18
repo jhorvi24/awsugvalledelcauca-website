@@ -1,0 +1,233 @@
+---
+import { CalendarPlus, Clock, MapPin } from '@lucide/astro';
+import BrandIcon from '../ui/BrandIcon.astro';
+import { eventSlug, type MeetupEvent } from '../../lib/events';
+
+interface Props {
+  event: MeetupEvent;
+  featured?: boolean;
+}
+
+const { event: e, featured = false } = Astro.props;
+---
+
+<article class:list={['event panel spot', featured && 'is-featured']} data-event-start={e.startISO}>
+  <div class="event-date" aria-hidden="true">
+    <span class="event-month mono">{e.mesCorto}</span>
+    <span class="event-day">{e.dia}</span>
+  </div>
+  <div class="event-body">
+    <p class="event-status mono" data-event-status>
+      <span class="dot"></span><span data-event-status-text>{e.modalidad}</span>
+    </p>
+    <h3 class="event-title">{e.title}</h3>
+    <ul class="event-facts" role="list">
+      <li><Clock size={16} aria-hidden="true" /> <time datetime={e.startISO}>{e.fechaLarga} · {e.hora}</time></li>
+      {e.lugar && <li><MapPin size={16} aria-hidden="true" /> {e.lugar}</li>}
+    </ul>
+    {featured && e.description && <p class="event-desc">{e.description}</p>}
+    {
+      featured && (
+        <div class="countdown mono" data-countdown={e.startISO} aria-label="Cuenta regresiva para el evento">
+          <span><b data-cd="d">--</b> días</span>
+          <span><b data-cd="h">--</b> h</span>
+          <span><b data-cd="m">--</b> min</span>
+          <span><b data-cd="s">--</b> s</span>
+        </div>
+      )
+    }
+    <div class="event-actions">
+      <a href={e.url} class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+        <BrandIcon name="meetup" size={16} /> Reservar cupo en Meetup
+      </a>
+      <a href={`/eventos/${eventSlug(e)}.ics`} class="btn btn-sm" download data-award="add_calendar" data-award-key={eventSlug(e)}>
+        <CalendarPlus size={16} aria-hidden="true" /> Agregar al calendario
+      </a>
+    </div>
+  </div>
+</article>
+
+<script>
+  const LIVE = 3 * 3600 * 1000;
+  const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
+
+  function tick() {
+    const now = Date.now();
+    document.querySelectorAll<HTMLElement>('[data-event-start]').forEach((card) => {
+      const start = Date.parse(card.dataset.eventStart!);
+      const status = card.querySelector<HTMLElement>('[data-event-status-text]');
+      const sameDay = new Date(start - 5 * 3600e3).toISOString().slice(0, 10) === new Date(now - 5 * 3600e3).toISOString().slice(0, 10);
+      if (now >= start && now < start + LIVE) {
+        card.dataset.state = 'live';
+        if (status) status.textContent = 'En vivo ahora';
+      } else if (now >= start + LIVE) {
+        card.dataset.state = 'past';
+        if (status) status.textContent = 'Ya pasó';
+      } else if (sameDay) {
+        card.dataset.state = 'today';
+        if (status) status.textContent = 'Es hoy';
+      }
+      const cd = card.querySelector<HTMLElement>('[data-countdown]');
+      if (cd) {
+        const diff = Math.max(0, start - now);
+        const set = (k: string, v: number) => {
+          const el = cd.querySelector(`[data-cd="${k}"]`);
+          if (el) el.textContent = pad(v);
+        };
+        set('d', Math.floor(diff / 864e5));
+        set('h', Math.floor((diff / 36e5) % 24));
+        set('m', Math.floor((diff / 6e4) % 60));
+        set('s', Math.floor((diff / 1e3) % 60));
+      }
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+
+<style>
+  .event {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .event-date {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 72px;
+    height: 80px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+  }
+
+  .is-featured .event-date {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .event-month {
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .event-day {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .event-body {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .event-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--cane);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 0 currentColor;
+    animation: pulse 2s infinite;
+  }
+
+  [data-state='live'] .event-status,
+  [data-state='today'] .event-status {
+    color: var(--coral);
+  }
+
+  [data-state='past'] {
+    opacity: 0.7;
+  }
+
+  @keyframes pulse {
+    70% {
+      box-shadow: 0 0 0 8px transparent;
+    }
+  }
+
+  .event-title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .is-featured .event-title {
+    font-size: var(--text-2xl);
+  }
+
+  .event-facts {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .event-facts li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .event-facts :global(svg) {
+    flex: none;
+    margin-top: 3px;
+  }
+
+  .event-desc {
+    color: var(--text-muted);
+    max-width: 60ch;
+  }
+
+  .countdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .countdown span {
+    display: grid;
+    justify-items: center;
+    min-width: 62px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+  }
+
+  .countdown b {
+    font-size: var(--text-2xl);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .event-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 480px) {
+    .event {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

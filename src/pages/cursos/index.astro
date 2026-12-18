@@ -1,0 +1,481 @@
+---
+import { Bookmark, ExternalLink, Search } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { allCourses, LEVEL_LABEL } from '../../lib/content';
+
+const courses = (await allCourses()).sort(
+  (a, b) => a.data.level - b.data.level || Number(b.data.official) - Number(a.data.official) || a.data.title.localeCompare(b.data.title, 'es'),
+);
+
+const COST: Record<string, string> = { free: 'Gratis', paid: 'Pago', freemium: 'Freemium' };
+const LANG: Record<string, string> = { es: 'Español', en: 'Inglés', multi: 'Varios idiomas' };
+const FORMAT: Record<string, string> = {
+  curso: 'Curso',
+  workshop: 'Workshop',
+  lab: 'Laboratorio',
+  juego: 'Juego',
+  guia: 'Guía',
+  documentacion: 'Documentación',
+  comunidad: 'Comunidad',
+};
+
+const uniq = <T,>(xs: T[]) => [...new Set(xs)];
+const facets = [
+  { key: 'cost', label: 'Costo', values: uniq(courses.map((c) => c.data.cost)).map((v) => [v, COST[v] ?? v]) },
+  { key: 'language', label: 'Idioma', values: uniq(courses.map((c) => c.data.language)).map((v) => [v, LANG[v] ?? v]) },
+  { key: 'level', label: 'Nivel', values: uniq(courses.map((c) => String(c.data.level))).sort().map((v) => [v, `${v} · ${LEVEL_LABEL[Number(v)]}`]) },
+  { key: 'format', label: 'Formato', values: uniq(courses.map((c) => c.data.format)).map((v) => [v, FORMAT[v] ?? v]) },
+  { key: 'cert', label: 'Certificación', values: uniq(courses.map((c) => c.data.certification).filter(Boolean) as string[]).sort().map((v) => [v, v]) },
+] as const;
+
+const freeCount = courses.filter((c) => c.data.cost === 'free').length;
+const esCount = courses.filter((c) => c.data.language === 'es').length;
+const lastCheckedRaw = courses.map((c) => c.data.lastChecked).sort().at(-1);
+const lastChecked = lastCheckedRaw
+  ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(lastCheckedRaw))
+  : null;
+---
+
+<BaseLayout
+  title="Cursos recomendados de AWS"
+  description={`${courses.length} recursos curados por la comunidad para aprender AWS: ${freeCount} gratuitos, ${esCount} en español, guías de examen y workshops oficiales.`}
+>
+  <header class="wrap c-hero">
+    <h1>Cursos que sí recomendamos</h1>
+    <p>
+      {courses.length} recursos curados por la comunidad, con prioridad en lo gratuito y oficial de AWS. {freeCount} son
+      gratis y {esCount} están en español. Revisamos cada enlace; la última verificación fue el {lastChecked}.
+    </p>
+  </header>
+
+  <div class="wrap c-layout">
+    <aside class="c-filters" aria-label="Filtros de cursos">
+      <label class="c-search">
+        <Search size={17} aria-hidden="true" />
+        <span class="sr-only-focusable">Buscar cursos</span>
+        <input type="search" placeholder="Buscar: bedrock, examen, serverless…" data-c-search />
+      </label>
+      <button type="button" class="chip c-saved-toggle" aria-pressed="false" data-c-saved>
+        <Bookmark size={14} aria-hidden="true" /> Mis guardados <span class="mono" data-c-saved-n>0</span>
+      </button>
+      {
+        facets.map((f) => (
+          <fieldset class="facet">
+            <legend>{f.label}</legend>
+            <div class="facet-chips">
+              {f.values.map(([v, label]) => (
+                <button type="button" class="chip" aria-pressed="false" data-facet={f.key} data-value={v}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+      <button type="button" class="btn btn-sm btn-ghost" data-c-clear>Limpiar filtros</button>
+    </aside>
+
+    <div>
+      <p class="c-count" aria-live="polite"><b class="mono" data-c-count>{courses.length}</b> cursos</p>
+      <ul class="c-grid" role="list">
+        {
+          courses.map((c) => (
+            <li
+              id={c.id}
+              class="course panel spot"
+              data-course={c.id}
+              data-cost={c.data.cost}
+              data-language={c.data.language}
+              data-level={c.data.level}
+              data-format={c.data.format}
+              data-cert={c.data.certification ?? ''}
+              data-text={`${c.data.title} ${c.data.provider} ${c.data.description} ${c.data.tags.join(' ')} ${c.data.certification ?? ''}`.toLowerCase()}
+            >
+              <div class="course-top">
+                <span class="course-provider">{c.data.provider}</span>
+                <button type="button" class="save" aria-pressed="false" aria-label={`Guardar ${c.data.title}`} data-save={c.id}>
+                  <Bookmark size={17} aria-hidden="true" />
+                </button>
+              </div>
+              <h2 class="course-title">
+                <a href={c.data.url} target="_blank" rel="noopener noreferrer">
+                  {c.data.title}
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              </h2>
+              <p class="course-desc">{c.data.description}</p>
+              <ul class="course-meta" role="list">
+                <li class:list={['chip', `cost-${c.data.cost}`]}>{COST[c.data.cost]}</li>
+                <li class="chip">{LANG[c.data.language]}</li>
+                <li class="chip">{FORMAT[c.data.format] ?? c.data.format}</li>
+                {c.data.certification && <li class="chip cert-chip mono">{c.data.certification}</li>}
+                {c.data.durationHours && <li class="chip mono">~{c.data.durationHours} h</li>}
+              </ul>
+              <span class="level course-level" data-level={c.data.level}>
+                {c.data.level} · {LEVEL_LABEL[c.data.level]}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <div data-c-empty hidden>
+        <EmptyState title="Ningún curso coincide con esos filtros" text="Quita algún filtro o busca por servicio. Si conoces un recurso bueno que falte, proponlo en la comunidad.">
+          <button type="button" class="btn btn-sm" data-c-clear>Limpiar filtros</button>
+          <a href="/comunidad/" class="btn btn-sm btn-ghost">Proponer un recurso</a>
+        </EmptyState>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const KEY = 'ugv:courses:saved';
+  const read = (): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || '[]');
+    } catch {
+      return [];
+    }
+  };
+  const write = (v: string[]) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(v));
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
+
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-course]')];
+  const search = document.querySelector<HTMLInputElement>('[data-c-search]')!;
+  const savedBtn = document.querySelector<HTMLButtonElement>('[data-c-saved]')!;
+  const sel: Record<string, Set<string>> = {};
+  let onlySaved = false;
+
+  const params = new URLSearchParams(location.search);
+  const FACET_KEYS = new Set(['cost', 'language', 'level', 'format', 'cert']);
+  for (const [k, v] of params) if (FACET_KEYS.has(k)) (sel[k] ??= new Set()).add(v);
+  if (params.get('q')) search.value = params.get('q')!;
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    const saved = new Set(read());
+    let n = 0;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const run = () => {
+      for (const c of cards) {
+        const ok =
+          Object.entries(sel).every(([k, vs]) => vs.size === 0 || vs.has(c.dataset[k] ?? '')) &&
+          (!q || q.split(/\s+/).every((t) => c.dataset.text!.includes(t))) &&
+          (!onlySaved || saved.has(c.dataset.course!));
+        c.hidden = !ok;
+        if (ok) n++;
+      }
+      document.querySelector('[data-c-count]')!.textContent = String(n);
+      document.querySelector<HTMLElement>('[data-c-empty]')!.hidden = n > 0;
+    };
+    if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(run);
+    else run();
+
+    document.querySelectorAll<HTMLButtonElement>('[data-facet]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(sel[b.dataset.facet!]?.has(b.dataset.value!) ?? false));
+    });
+    const p = new URLSearchParams();
+    for (const [k, vs] of Object.entries(sel)) vs.forEach((v) => p.append(k, v));
+    if (q) p.set('q', q);
+    history.replaceState(null, '', `${location.pathname}${p.size ? `?${p}` : ''}${location.hash}`);
+  }
+
+  function paintSaved() {
+    const saved = new Set(read());
+    document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) => b.setAttribute('aria-pressed', String(saved.has(b.dataset.save!))));
+    document.querySelector('[data-c-saved-n]')!.textContent = String(saved.size);
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const f = t.closest<HTMLButtonElement>('[data-facet]');
+    if (f) {
+      const set = (sel[f.dataset.facet!] ??= new Set());
+      if (set.has(f.dataset.value!)) set.delete(f.dataset.value!);
+      else set.add(f.dataset.value!);
+      apply();
+    }
+    if (t.closest('[data-c-clear]')) {
+      Object.keys(sel).forEach((k) => delete sel[k]);
+      search.value = '';
+      onlySaved = false;
+      savedBtn.setAttribute('aria-pressed', 'false');
+      apply();
+    }
+    const s = t.closest<HTMLButtonElement>('[data-save]');
+    if (s) {
+      const v = read();
+      const id = s.dataset.save!;
+      write(v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
+      paintSaved();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 350 });
+      if (onlySaved) apply();
+    }
+  });
+  savedBtn.addEventListener('click', () => {
+    onlySaved = !onlySaved;
+    savedBtn.setAttribute('aria-pressed', String(onlySaved));
+    apply();
+  });
+  let t = 0;
+  search.addEventListener('input', () => {
+    clearTimeout(t);
+    t = window.setTimeout(apply, 120);
+  });
+
+  cards.forEach((c, i) => (c.style.viewTransitionName = `course-${i}`));
+  paintSaved();
+  apply();
+</script>
+
+<style>
+  .c-hero {
+    padding-block: clamp(3rem, 7vw, 5.5rem) 2.5rem;
+  }
+
+  .c-hero h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    max-width: 13ch;
+  }
+
+  .c-hero p {
+    margin-top: 1.25rem;
+    max-width: 62ch;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+  }
+
+  .c-layout {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 1000px) {
+    .c-layout {
+      grid-template-columns: 280px 1fr;
+      align-items: start;
+    }
+
+    .c-filters {
+      position: sticky;
+      top: calc(var(--nav-h) + 28px);
+    }
+  }
+
+  .c-filters {
+    display: grid;
+    gap: 18px;
+  }
+
+  .c-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+  }
+
+  .c-search:focus-within {
+    border-color: var(--accent);
+  }
+
+  .c-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .c-saved-toggle {
+    justify-self: start;
+    cursor: pointer;
+  }
+
+  .facet {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  .facet legend {
+    margin-bottom: 8px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .facet-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .facet .chip {
+    cursor: pointer;
+  }
+
+  .c-count {
+    margin-bottom: 14px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .c-count b {
+    color: var(--text);
+  }
+
+  .c-grid {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+  }
+
+  @media (min-width: 720px) {
+    .c-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .course {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 20px;
+    scroll-margin-top: calc(var(--nav-h) + 30px);
+  }
+
+  .course:target {
+    box-shadow: var(--glow-accent);
+  }
+
+  .course-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .course-provider {
+    font-size: var(--text-xs);
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  .save {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .save {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+
+  .save:hover {
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .save[aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  .save[aria-pressed='true'] :global(svg) {
+    fill: currentColor;
+  }
+
+  .course-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .course-title a {
+    display: inline;
+  }
+
+  .course-title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .course-title :global(svg) {
+    display: inline;
+    vertical-align: -1px;
+    margin-left: 4px;
+    color: var(--text-muted);
+  }
+
+  .course:has(.course-title a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .course-title a:focus-visible {
+    outline: none;
+  }
+
+  .course-desc {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .course-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    margin-top: auto;
+  }
+
+  .cost-free {
+    color: var(--cane);
+    border-color: color-mix(in oklab, var(--cane) 40%, transparent);
+  }
+
+  .cost-paid {
+    color: var(--coral);
+  }
+
+  .cost-freemium {
+    color: var(--signal);
+  }
+
+  .cert-chip {
+    color: var(--text);
+  }
+
+  .course-level {
+    padding-top: 4px;
+  }
+</style>

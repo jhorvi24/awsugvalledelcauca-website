@@ -1,0 +1,176 @@
+---
+import { BADGES } from '../../lib/passport';
+
+const preview = BADGES.slice(0, 8);
+---
+
+<section class="pt panel" aria-labelledby="pt-title" data-pt data-pagefind-ignore>
+  <h2 id="pt-title" class="pt-title">Tu Pasaporte Cloud</h2>
+  <p class="pt-sub">
+    Cada charla que ves, cada reto que juegas y cada hito del roadmap suma XP. Sin cuentas: tu progreso vive en este
+    navegador.
+  </p>
+
+  <div class="pt-level">
+    <span class="pt-lv hex mono" data-pt-lv>1</span>
+    <div class="pt-meter">
+      <div class="pt-row">
+        <strong data-pt-name>Semilla de caña</strong>
+        <span class="mono"><span data-pt-xp>0</span> XP</span>
+      </div>
+      <div class="pt-bar" role="progressbar" aria-label="Progreso al siguiente nivel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-pt-bar>
+        <span data-pt-fill></span>
+      </div>
+      <p class="pt-next" data-pt-next>Explora el sitio para ganar tus primeros puntos.</p>
+    </div>
+  </div>
+
+  <ul class="pt-badges" role="list" aria-label="Algunas insignias">
+    {
+      preview.map((b) => (
+        <li class="pt-badge hex" data-tone={b.tone} data-badge={b.id} title={`${b.name}: ${b.hint}`}>
+          <span aria-hidden="true">{b.glyph}</span>
+          <span class="sr-only-focusable">{b.name}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <a href="/pasaporte/" class="btn btn-sm pt-cta">Ver mi pasaporte y las {BADGES.length} insignias</a>
+</section>
+
+<script>
+  import { levelFor } from '../../lib/passport';
+  import { getPassport, onPassportChange } from '../../scripts/passport-store';
+
+  const render = () => {
+    const root = document.querySelector<HTMLElement>('[data-pt]');
+    if (!root) return;
+    const s = getPassport();
+    const lv = levelFor(s.xp);
+    root.querySelector('[data-pt-lv]')!.textContent = String(lv.index + 1);
+    root.querySelector('[data-pt-name]')!.textContent = lv.current.name;
+    root.querySelector('[data-pt-xp]')!.textContent = s.xp.toLocaleString('es-CO');
+    const pct = Math.round(lv.progress * 100);
+    root.querySelector<HTMLElement>('[data-pt-fill]')!.style.width = `${pct}%`;
+    root.querySelector('[data-pt-bar]')!.setAttribute('aria-valuenow', String(pct));
+    root.querySelector('[data-pt-next]')!.textContent = lv.next
+      ? `Te faltan ${lv.next.min - s.xp} XP para ${lv.next.name}.`
+      : 'Llegaste al nivel máximo. Leyenda.';
+    root.querySelectorAll<HTMLElement>('[data-badge]').forEach((el) => el.classList.toggle('on', s.badges.includes(el.dataset.badge!)));
+  };
+  render();
+  onPassportChange(render);
+</script>
+
+<style>
+  .pt {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+    padding: clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .pt-title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+  }
+
+  .pt-sub {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .pt-level {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .pt-lv {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 72px;
+    background: var(--cane);
+    color: #070a12;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+  }
+
+  .pt-meter {
+    flex: 1;
+    display: grid;
+    gap: 8px;
+  }
+
+  .pt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: var(--text-sm);
+  }
+
+  .pt-row .mono {
+    color: var(--cane);
+  }
+
+  .pt-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .pt-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cane), var(--signal));
+    box-shadow: 0 0 16px var(--cane);
+    transition: width 1s var(--ease-out);
+  }
+
+  .pt-next {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .pt-badges {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    padding: 0;
+  }
+
+  .pt-badge {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 22 / 25;
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.55;
+    transition:
+      transform var(--dur-state) var(--ease-spring),
+      opacity var(--dur-state);
+  }
+
+  .pt-badge:global(.on) {
+    background: var(--tone);
+    color: #070a12;
+    opacity: 1;
+  }
+
+  .pt-badge:hover {
+    transform: scale(1.15) rotate(-6deg);
+    opacity: 1;
+  }
+
+  .pt-cta {
+    justify-self: start;
+  }
+</style>

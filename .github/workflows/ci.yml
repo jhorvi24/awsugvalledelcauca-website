@@ -1,9 +1,9 @@
 name: CI - Validaciones (Pre-Producción)
 
 # Se ejecuta en cada Pull Request hacia main y en pushes a ramas
-# que NO son main. Aquí es donde "probamos antes de producción":
-# nada de esto toca AWS con permisos de escritura salvo el
-# `terraform plan` (solo lectura) para previsualizar cambios de infra.
+# que NO son main. No despliega nada: aquí es donde "probamos antes de
+# producción". Solo toca AWS el `terraform plan` (solo lectura), en PRs
+# y si existe el secret AWS_PLAN_ROLE_ARN.
 
 on:
   pull_request:
@@ -12,43 +12,91 @@ on:
     branches-ignore: [main]
   workflow_dispatch:
 
+# Mínimo por defecto; cada job pide solo lo que necesita.
 permissions:
-  id-token: write        # Necesario para OIDC en el job de terraform plan
   contents: read
-  pull-requests: write   # Para comentar el plan en el PR
 
 jobs:
   # ------------------------------------------------------------------
-  # 1) Validar el contenido del sitio (HTML + enlaces internos)
+  # 1) Sitio Astro: tipos, build, HTML, enlaces y Lighthouse
   # ------------------------------------------------------------------
   validate-website:
-    name: Validar sitio (HTML + enlaces)
+    name: Validar sitio (check + build + HTML + enlaces)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: pnpm
 
-      - name: Validar HTML
-        run: npx --yes html-validate "src/**/*.html"
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
 
-      - name: Servir sitio y verificar enlaces internos
+      - name: Integridad del contenido (speakers, slugs, quiz, URLs https)
+        run: pnpm validate:content
+
+      - name: Astro check (tipos y esquemas de contenido)
+        run: pnpm check
+
+      # Usa el src/data/events.json versionado (build determinista).
+      # El token de Discussions no se pasa en CI: el sitio construye sin él.
+      - name: Build (astro build + pagefind)
+        run: pnpm build
+        env:
+          PUBLIC_GISCUS_REPO: ${{ vars.PUBLIC_GISCUS_REPO }}
+          PUBLIC_GISCUS_REPO_ID: ${{ vars.PUBLIC_GISCUS_REPO_ID }}
+          PUBLIC_GISCUS_CATEGORY: ${{ vars.PUBLIC_GISCUS_CATEGORY }}
+          PUBLIC_GISCUS_CATEGORY_ID: ${{ vars.PUBLIC_GISCUS_CATEGORY_ID }}
+
+      - name: Validar HTML generado
+        run: pnpm exec html-validate "dist/**/*.html"
+
+      - name: CSP (scripts inline con hash autorizado en Terraform)
+        run: pnpm validate:csp
+
+      # `astro preview` sirve dist/ igual que producción (index de
+      # directorios y 404.html). Queda en segundo plano para los pasos
+      # siguientes del job.
+      - name: Servir dist/ (astro preview)
         run: |
-          npx --yes serve src -l 8000 &
-          SERVER_PID=$!
-          sleep 3
-          npx --yes linkinator http://localhost:8000 \
+          nohup pnpm preview --host 127.0.0.1 --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4321/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "::error::astro preview no respondió en 30 s"
+          cat preview.log
+          exit 1
+
+      # Enlaces rotos: solo warning, no bloquea el PR.
+      - name: Verificar enlaces internos (linkinator)
+        run: |
+          pnpm exec linkinator http://127.0.0.1:4321/ \
             --recurse \
-            --skip "cdnjs.cloudflare.com|fonts.googleapis.com|fonts.gstatic.com|youtube.com|meetup.com|linkedin.com|instagram.com|aws.amazon.com" \
-            || LINK_FAIL=1
-          kill $SERVER_PID || true
-          if [ "${LINK_FAIL:-0}" = "1" ]; then
-            echo "::warning::Se encontraron enlaces rotos. Revisa el log."
-          fi
+            --skip "^(?!http://127\.0\.0\.1:4321)" \
+            || echo "::warning::Se encontraron enlaces internos rotos. Revisa el log de este paso."
+
+      # Lighthouse informativo (no bloquea). Reportes en los artefactos del run.
+      - name: Lighthouse CI (informativo)
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
+        continue-on-error: true
+        with:
+          urls: |
+            http://127.0.0.1:4321/
+            http://127.0.0.1:4321/charlas/
+            http://127.0.0.1:4321/roadmap/
+          uploadArtifacts: true
+          temporaryPublicStorage: false
 
   # ------------------------------------------------------------------
   # 2) Validar la infraestructura (formato, sintaxis y plan)
@@ -56,15 +104,24 @@ jobs:
   validate-terraform:
     name: Validar Terraform (fmt + validate + plan)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write        # OIDC para el terraform plan (solo en PRs)
+      pull-requests: write   # comentar el resultado en el PR
+    env:
+      # Un `if` de paso no ve el `env` del propio paso: el secret va a nivel de job
+      AWS_PLAN_ROLE: ${{ secrets.AWS_PLAN_ROLE_ARN }}
     defaults:
       run:
         working-directory: terraform
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: '1.9.5'
 
@@ -74,7 +131,8 @@ jobs:
         continue-on-error: true
 
       - name: Terraform init
-        run: terraform init -backend=false
+        # El lockfile versionado fija versión y hashes del provider
+        run: terraform init -backend=false -lockfile=readonly
 
       - name: Terraform validate
         id: validate
@@ -82,26 +140,23 @@ jobs:
 
       # El plan es opcional: solo corre si hay un rol OIDC configurado
       # como secret. Requiere permisos de solo lectura para ser seguro.
+      # Solo en PRs: un push a cualquier rama no debe asumir el rol de AWS.
       - name: Configure AWS credentials (OIDC)
-        if: ${{ env.AWS_ROLE_ARN != '' }}
-        uses: aws-actions/configure-aws-credentials@v4.2.1
-        env:
-          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        if: ${{ env.AWS_PLAN_ROLE != '' && github.event_name == 'pull_request' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_PLAN_ROLE }}
           aws-region: us-east-1
 
       - name: Terraform plan
         id: plan
-        if: ${{ env.AWS_ROLE_ARN != '' }}
-        env:
-          AWS_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+        if: ${{ env.AWS_PLAN_ROLE != '' && github.event_name == 'pull_request' }}
         run: terraform plan -no-color -input=false
         continue-on-error: true
 
       - name: Comentar resultado en el PR
         if: ${{ github.event_name == 'pull_request' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fmt = '${{ steps.fmt.outcome }}';
@@ -118,7 +173,7 @@ jobs:
                 ? '_El `terraform plan` se omitió (no hay `AWS_PLAN_ROLE_ARN` configurado)._'
                 : '_Revisa el detalle del plan en los logs del job antes de aprobar._',
             ].join('\n');
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,

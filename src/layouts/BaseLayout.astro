@@ -1,0 +1,90 @@
+---
+import '../styles/global.css';
+import unboundedWoff2 from '@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url';
+import geistWoff2 from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import SEO, { type Props as SEOProps } from '../components/layout/SEO.astro';
+import Nav from '../components/layout/Nav.astro';
+import Footer from '../components/layout/Footer.astro';
+import CommandPalette from '../components/overlays/CommandPalette.astro';
+import Terminal from '../components/overlays/Terminal.astro';
+
+type Props = SEOProps & { bodyClass?: string };
+
+const { bodyClass = '', ...seo } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-CO" data-theme="dark" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070A12" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Tema sin parpadeo: preferencia guardada > sistema. Debe ir antes del CSS. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.remove('no-js');
+        var t = null;
+        try {
+          t = localStorage.getItem('ugv:theme');
+        } catch (e) {}
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        d.setAttribute('data-theme', t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'light' ? '#F4F6FB' : '#070A12');
+      })();
+    </script>
+    <link rel="preload" href={unboundedWoff2} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={geistWoff2} as="font" type="font/woff2" crossorigin />
+    <SEO {...seo} />
+    <slot name="head" />
+  </head>
+  <body class:list={['grain', bodyClass]}>
+    <a href="#main" class="skip-link">Saltar al contenido</a>
+    <Nav />
+    <main id="main" tabindex="-1" data-pagefind-body={seo.noindex ? undefined : true}>
+      <slot />
+    </main>
+    <Footer />
+    <CommandPalette />
+    <Terminal />
+    <script>
+      import '../scripts/app';
+    </script>
+    <script
+      is:inline
+      data-goatcounter="https://ugvalledelcauca.goatcounter.com/count"
+      async
+      src="/assets/js/goatcounter.v4.js"></script>
+  </body>
+</html>
+
+<style is:global>
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 200;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+    transform: translateY(-160%);
+    transition: transform var(--dur-state) var(--ease-out);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
+  main:focus {
+    outline: none;
+  }
+</style>

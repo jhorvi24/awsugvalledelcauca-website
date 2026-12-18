@@ -1,0 +1,351 @@
+---
+import { Globe, MapPin, Play } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/content/EventCard.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import BrandIcon from '../../components/ui/BrandIcon.astro';
+import { publishedTalks, talkUrl, type Talk } from '../../lib/content';
+import { formatDate, splitEvents, type MeetupEvent } from '../../lib/events';
+import { eventAnchor } from '../../lib/event-anchor';
+import { LINKS, SITE } from '../../lib/site';
+
+const { upcoming, next } = splitEvents();
+const talks = await publishedTalks();
+
+// Encuentros pasados: agrupamos las charlas por el evento en el que se dieron
+type Past = { name: string; date: Date; talks: Talk[]; virtual: boolean };
+const byEvent = new Map<string, Past>();
+for (const t of talks) {
+  if (!t.data.event) continue;
+  const cur = byEvent.get(t.data.event);
+  if (cur) {
+    cur.talks.push(t);
+    if (t.data.date < cur.date) cur.date = t.data.date;
+  } else {
+    byEvent.set(t.data.event, { name: t.data.event, date: t.data.date, talks: [t], virtual: /virtual|online/i.test(t.data.event) });
+  }
+}
+const past = [...byEvent.values()].sort((a, b) => b.date.getTime() - a.date.getTime());
+const yearOf = (d: Date) => new Date(d.getTime() - 5 * 3600e3).getUTCFullYear();
+const years = [...new Set(past.map((p) => yearOf(p.date)))].sort((a, b) => b - a);
+const dayMonth = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
+
+const isVirtual = (e: MeetupEvent) => /virtual|online/i.test(e.modalidad);
+const jsonLd = upcoming.map((e) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: e.title,
+  description: e.description,
+  startDate: e.startISO,
+  endDate: new Date(Date.parse(e.startISO) + 2 * 3600e3).toISOString(),
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: isVirtual(e) ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+  location: isVirtual(e)
+    ? { '@type': 'VirtualLocation', url: e.url }
+    : { '@type': 'Place', name: e.lugar || 'Cali', address: { '@type': 'PostalAddress', addressLocality: 'Cali', addressRegion: 'Valle del Cauca', addressCountry: 'CO' } },
+  url: e.url,
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'COP', availability: 'https://schema.org/InStock', url: e.url },
+  organizer: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+}));
+---
+
+<BaseLayout
+  title="Eventos"
+  description="Próximos encuentros gratuitos del AWS User Group Valle del Cauca, presenciales y en línea, y el archivo de todos los encuentros pasados con sus charlas."
+  jsonLd={jsonLd}
+>
+  <header class="page-head wrap">
+    <h1>Eventos</h1>
+    <p class="lead">Nos reunimos regularmente para compartir conocimiento sobre AWS. Todos los eventos son gratuitos y abiertos a la comunidad.</p>
+  </header>
+
+  <section class="wrap" aria-labelledby="proximos">
+    <div class="section-head">
+      <h2 id="proximos">Próximos encuentros</h2>
+    </div>
+    {
+      next ? (
+        <div class="upcoming">
+          <EventCard event={next} featured />
+          {upcoming.slice(1).map((e) => (
+            <EventCard event={e} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="Estamos preparando el próximo encuentro"
+          text="Todavía no hay una fecha publicada. Únete al grupo en Meetup y te llega la invitación apenas salga, o propón la charla que te gustaría dar o escuchar."
+        >
+          <a href={LINKS.meetup} class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer" data-award="join_meetup">
+            <BrandIcon name="meetup" size={16} /> Únete en Meetup
+          </a>
+          <a href="/comunidad/#proponer" class="btn btn-sm">
+            Proponer una charla
+          </a>
+        </EmptyState>
+      )
+    }
+  </section>
+
+  {
+    past.length > 0 && (
+      <section id="pasados" class="wrap past" aria-labelledby="pasados-title">
+        <div class="section-head">
+          <h2 id="pasados-title">Encuentros pasados</h2>
+          <p>
+            {past.length} encuentros con charlas publicadas. Si te perdiste alguno, todavía puedes ver la grabación y sumar XP.
+          </p>
+        </div>
+
+        {years.map((y) => (
+          <div class="year">
+            <h3 class="year-label mono">{y}</h3>
+            <ol class="timeline" role="list">
+              {past
+                .filter((p) => yearOf(p.date) === y)
+                .map((p) => (
+                  <li class="tl-item reveal" id={eventAnchor(p.name)}>
+                    <span class="tl-marker hex" aria-hidden="true" />
+                    <div class="tl-card panel spot">
+                      <p class="tl-meta mono">
+                        <time datetime={p.date.toISOString()}>{dayMonth.format(p.date).replace('.', '')}</time>
+                        <span class="tl-mode">
+                          {p.virtual ? <Globe size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
+                          {p.virtual ? 'Virtual' : 'Presencial'}
+                        </span>
+                      </p>
+                      <h4 class="tl-title">{p.name}</h4>
+                      <ul class="tl-talks" role="list">
+                        {p.talks.map((t) => (
+                          <li>
+                            <a href={talkUrl(t)} class="tl-talk">
+                              {t.data.youtubeId && <Play size={14} aria-hidden="true" class="tl-play" />}
+                              <span>{t.data.title}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </li>
+                ))}
+            </ol>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
+  <section class="wrap meetup-band" aria-labelledby="meetup-title">
+    <div class="band panel">
+      <BrandIcon name="meetup" size={40} />
+      <div>
+        <h2 id="meetup-title">La agenda vive en Meetup</h2>
+        <p>Ahí publicamos cada encuentro primero, con cupos, lugar y enlace de conexión. Este sitio se actualiza solo cada pocas horas desde ese calendario.</p>
+      </div>
+      <a href={LINKS.meetup} class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-award="join_meetup">Únete en Meetup</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-head {
+    padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2rem, 4vw, 3rem);
+  }
+
+  .page-head h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    margin-top: 1rem;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+    max-width: 58ch;
+  }
+
+  .block-title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+  }
+
+  .upcoming {
+    display: grid;
+    gap: 14px;
+  }
+
+  .past {
+    margin-top: clamp(4rem, 9vw, 7rem);
+  }
+
+  .year {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .year {
+      grid-template-columns: 140px 1fr;
+      gap: 2rem;
+    }
+  }
+
+  .year-label {
+    position: sticky;
+    top: calc(var(--nav-h) + 30px);
+    align-self: start;
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .timeline {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding: 0 0 0 34px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--signal), color-mix(in oklab, var(--signal) 10%, transparent));
+  }
+
+  .tl-item {
+    position: relative;
+    scroll-margin-top: calc(var(--nav-h) + 40px);
+  }
+
+  /* Hexágono con borde: capa exterior del color + capa interior del fondo */
+  .tl-marker {
+    position: absolute;
+    left: -34px;
+    top: 22px;
+    width: 22px;
+    height: 25px;
+    background: var(--signal);
+    transition: transform var(--dur-state) var(--ease-spring);
+  }
+
+  .tl-marker::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--bg);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    transition: background-color var(--dur-state);
+  }
+
+  .tl-item:hover .tl-marker,
+  .tl-item:target .tl-marker {
+    transform: scale(1.15);
+  }
+
+  .tl-item:hover .tl-marker::after,
+  .tl-item:target .tl-marker::after {
+    background: var(--signal);
+  }
+
+  .tl-item:target .tl-card {
+    border-color: var(--signal);
+    box-shadow: var(--glow-signal);
+  }
+
+  .tl-card {
+    display: grid;
+    gap: 8px;
+    padding: 18px 20px;
+  }
+
+  .tl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .tl-meta time {
+    color: var(--signal);
+  }
+
+  .tl-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .tl-title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .tl-talks {
+    display: grid;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .tl-talk {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    transition: color var(--dur-state);
+  }
+
+  .tl-talk:hover {
+    color: var(--text);
+  }
+
+  .tl-talk :global(.tl-play) {
+    flex: none;
+    color: var(--accent);
+    transform: translateY(2px);
+  }
+
+  .meetup-band {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+
+  .band {
+    display: grid;
+    gap: 1.25rem;
+    align-items: center;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  @media (min-width: 860px) {
+    .band {
+      grid-template-columns: auto 1fr auto;
+      gap: 2rem;
+    }
+  }
+
+  .band :global(svg) {
+    color: var(--coral);
+  }
+
+  .band h2 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+  }
+
+  .band p {
+    margin-top: 6px;
+    color: var(--text-muted);
+    max-width: 60ch;
+  }
+</style>

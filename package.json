@@ -1,15 +1,46 @@
 {
   "name": "awsug-valle-website",
-  "version": "1.0.0",
-  "description": "Website de la comunidad AWS User Group Valle del Cauca",
+  "version": "2.0.0",
+  "description": "Hub de comunidad del AWS User Group Valle del Cauca",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "serve": "npx --yes serve src -l 8000",
-    "validate:html": "npx --yes html-validate \"src/**/*.html\"",
-    "validate:links": "npx --yes linkinator src/index.html --recurse --skip \"https://cdnjs.cloudflare.com|https://fonts.*|https://www.youtube.com|https://www.meetup.com|https://youtube.com|https://www.linkedin.com|https://www.instagram.com|https://aws.amazon.com\"",
-    "test": "npm run validate:html"
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "check": "astro check",
+    "events": "node scripts/fetch-events.mjs",
+    "validate:html": "html-validate \"dist/**/*.html\"",
+    "validate:links": "linkinator dist --recurse --skip \"^https?://(?!localhost)\"",
+    "validate:content": "node scripts/validate-content.mjs",
+    "validate:csp": "node scripts/check-csp-hashes.mjs",
+    "test": "pnpm validate:content && astro check && pnpm build && pnpm validate:html && pnpm validate:csp",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "@lucide/astro": "^1.91.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.1",
+    "simple-icons": "^16.40.0",
+    "tailwindcss": "^4.3.5",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "html-validate": "^8.24.1"
+    "@astrojs/check": "^0.9.12",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "gsap": "^3.15.1",
+    "html-validate": "^11.28.0",
+    "linkinator": "^8.1.0",
+    "pagefind": "^1.6.0",
+    "typescript": "^5.9.0"
   }
 }

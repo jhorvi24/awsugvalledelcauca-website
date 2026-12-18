@@ -1,0 +1,263 @@
+---
+import { Mic } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { publishedTalks, speakersById, talkUrl } from '../../lib/content';
+import { formatMonth } from '../../lib/events';
+import { LINKS } from '../../lib/site';
+
+const [talks, speakers] = await Promise.all([publishedTalks(), speakersById()]);
+
+const people = [...speakers.values()]
+  .map((s) => ({
+    id: s.id,
+    name: s.data.name,
+    role: s.data.role,
+    company: s.data.company,
+    profile: s.data.consentPublish,
+    talks: talks.filter((t) => t.data.speakers.some((r) => r.id === s.id)),
+  }))
+  .filter((p) => p.talks.length > 0)
+  .sort((a, b) => b.talks.length - a.talks.length || a.name.localeCompare(b.name, 'es'));
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('');
+---
+
+<BaseLayout
+  title="Speakers"
+  description="Gracias a las personas que han compartido escenario en el AWS User Group Valle del Cauca. Conoce sus charlas y anímate a proponer la tuya."
+>
+  <header class="page-head wrap">
+    <h1>Speakers</h1>
+    <p class="lead">
+      Esta comunidad existe porque {people.length} personas se animaron a subir al escenario y compartir lo que saben. Gracias.
+      Aquí está el crédito de cada charla.
+    </p>
+  </header>
+
+  <section class="wrap" aria-label="Personas que han dado charlas">
+    {
+      people.length ? (
+        <ul class="people" role="list">
+          {people.map((p, i) => (
+            <li class="person panel spot reveal" style={`--d:${i % 6}`}>
+              <span class="avatar hex" aria-hidden="true">
+                {initials(p.name)}
+              </span>
+              <div class="person-body">
+                <h2 class="person-name">{p.profile ? <a href={`/speakers/${p.id}/`}>{p.name}</a> : p.name}</h2>
+                {(p.role || p.company) && <p class="person-role">{[p.role, p.company].filter(Boolean).join(', ')}</p>}
+                <ul class="person-talks" role="list">
+                  {p.talks.map((t) => (
+                    <li>
+                      <a href={talkUrl(t)} class="ptalk">
+                        <span class="ptalk-title">{t.data.title}</span>
+                        <time class="mono" datetime={t.data.date.toISOString()}>
+                          {formatMonth(t.data.date)}
+                        </time>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="Aún no hay speakers publicados" text="Cuando publiquemos las primeras charlas, aquí verás a quienes las dieron." />
+      )
+    }
+
+    <p class="consent">
+      Mostramos solo el crédito de cada charla. Si eres speaker y quieres un perfil completo, <a
+        href={LINKS.discussions}
+        class="link"
+        target="_blank"
+        rel="noopener noreferrer">escríbenos</a
+      >.
+    </p>
+  </section>
+
+  <section class="wrap cta-wrap" aria-labelledby="cta-title">
+    <div class="cta panel">
+      <span class="cta-hex hex" aria-hidden="true"><Mic size={26} /></span>
+      <div>
+        <h2 id="cta-title">¿La próxima charla es tuya?</h2>
+        <p>
+          No necesitas ser experto: cuéntanos qué construiste, qué aprendiste o qué te costó. Te ayudamos a preparar la
+          charla.
+        </p>
+      </div>
+      <a href="/comunidad/#proponer" class="btn btn-primary">Proponer una charla</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-head {
+    padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2rem, 4vw, 3rem);
+  }
+
+  .page-head h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    margin-top: 1rem;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+    max-width: 58ch;
+  }
+
+  .people {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+  }
+
+  @media (min-width: 720px) {
+    .people {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .people {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .person {
+    display: flex;
+    gap: 16px;
+    padding: 20px;
+    transition-delay: calc(var(--d) * 50ms);
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 52px;
+    height: 58px;
+    background: var(--bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--signal);
+    transition:
+      background-color var(--dur-state),
+      color var(--dur-state);
+  }
+
+  .person:hover .avatar {
+    background: var(--signal);
+    color: var(--bg);
+  }
+
+  .person-body {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .person-name {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .person-name a:hover {
+    color: var(--signal);
+  }
+
+  .person-role {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .person-talks {
+    display: grid;
+    gap: 2px;
+    margin-top: 6px;
+    padding: 0;
+  }
+
+  .ptalk {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+  }
+
+  .ptalk-title {
+    transition: color var(--dur-state);
+  }
+
+  .ptalk:hover .ptalk-title {
+    color: var(--signal);
+  }
+
+  .ptalk time {
+    flex: none;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .consent {
+    margin-top: 2rem;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    max-width: 68ch;
+  }
+
+  .cta-wrap {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+
+  .cta {
+    display: grid;
+    gap: 1.25rem;
+    align-items: center;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: linear-gradient(120deg, color-mix(in oklab, var(--accent) 10%, var(--bg-elevated)), var(--bg-elevated) 60%);
+  }
+
+  @media (min-width: 860px) {
+    .cta {
+      grid-template-columns: auto 1fr auto;
+      gap: 2rem;
+    }
+  }
+
+  .cta-hex {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 72px;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .cta h2 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+  }
+
+  .cta p {
+    margin-top: 6px;
+    color: var(--text-muted);
+    max-width: 56ch;
+  }
+</style>

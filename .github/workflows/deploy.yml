@@ -1,25 +1,31 @@
 name: Deploy Website (Producción)
 
-# Se dispara SOLO cuando se fusiona/pushea a main (típicamente al
-# aprobar un PR que ya pasó por el workflow de CI). También permite
-# ejecución manual desde la pestaña Actions (workflow_dispatch),
-# útil para el primer despliegue del contenido.
+# Construye el sitio Astro y lo publica en S3 + CloudFront.
+# - push a main (típicamente al fusionar un PR que ya pasó el CI)
+# - cron cada 6 h: refresca eventos de Meetup y discusiones de GitHub
+#   aunque no haya cambios en el repo
+# - manual desde la pestaña Actions (workflow_dispatch)
+#
+# El job `build` genera y valida dist/; el job `deploy` sube EXACTAMENTE
+# ese artefacto (lo que se valida es lo que se publica).
 
 on:
   push:
     branches: [main]
     paths:
       - 'src/**'
+      - 'public/**'
       - 'scripts/**'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.htmlvalidate.json'
       - '.github/workflows/deploy.yml'
-  # Refresca los eventos de Meetup periodicamente (cada 6 horas)
-  # aunque no haya cambios en el repositorio.
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 # Evita que dos despliegues a producción corran a la vez.
@@ -30,107 +36,215 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   S3_BUCKET: aws-ug-valle-del-cauca-website
+  NODE_VERSION: '22'
+  # Cache-Control por tipo de archivo
+  CACHE_IMMUTABLE: 'public, max-age=31536000, immutable'
+  CACHE_ASSETS: 'public, max-age=604800'
+  # HTML/XML/JSON/txt y pagefind: el navegador siempre revalida; CloudFront
+  # guarda 5 min (s-maxage) y cada deploy invalida /* de todos modos.
+  CACHE_HTML: 'public, max-age=0, s-maxage=300, must-revalidate'
 
 jobs:
   # ------------------------------------------------------------------
-  # Gate de calidad: valida antes de tocar producción
+  # Build + gate de calidad: nada llega a S3 si esto falla
   # ------------------------------------------------------------------
-  validate:
-    name: Validar antes de desplegar
+  build:
+    name: Build y validación
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
 
-      - name: Validar HTML
-        run: npx --yes html-validate "src/**/*.html"
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      # Regenera src/data/events.json desde el feed iCal público de Meetup.
+      # Si el feed falla, se conserva el events.json versionado en el repo.
+      - name: Actualizar eventos desde Meetup
+        run: node scripts/fetch-events.mjs || echo "::warning::Feed de Meetup no disponible; se usa el events.json existente."
+
+      - name: Integridad del contenido
+        run: pnpm validate:content
+
+      - name: Build (astro build + pagefind)
+        run: pnpm build
+        env:
+          # Opcional (solo lectura de Discussions). Sin él, el sitio
+          # construye igual y oculta las discusiones recientes.
+          GITHUB_DISCUSSIONS_TOKEN: ${{ secrets.GITHUB_DISCUSSIONS_TOKEN }}
+          # Configuración pública de giscus (repo variables). Opcionales.
+          PUBLIC_GISCUS_REPO: ${{ vars.PUBLIC_GISCUS_REPO }}
+          PUBLIC_GISCUS_REPO_ID: ${{ vars.PUBLIC_GISCUS_REPO_ID }}
+          PUBLIC_GISCUS_CATEGORY: ${{ vars.PUBLIC_GISCUS_CATEGORY }}
+          PUBLIC_GISCUS_CATEGORY_ID: ${{ vars.PUBLIC_GISCUS_CATEGORY_ID }}
+
+      - name: Verificar salida mínima
+        run: |
+          for f in index.html 404.html; do
+            test -f "dist/$f" || { echo "::error::Falta dist/$f"; exit 1; }
+          done
+
+      - name: Validar HTML generado
+        run: pnpm exec html-validate "dist/**/*.html"
+
+      - name: CSP (scripts inline con hash autorizado en Terraform)
+        run: pnpm validate:csp
+
+      - name: Subir artefacto dist/
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
 
   # ------------------------------------------------------------------
   # Deploy: sync a S3 + invalidación de CloudFront
   # ------------------------------------------------------------------
   deploy:
     name: Deploy a S3 + CloudFront
-    needs: validate
+    needs: build
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      id-token: write   # OIDC con AWS
+      contents: read
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Descargar artefacto dist/
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version: '20'
-
-      # Regenera src/data/events.json desde el feed iCal publico de Meetup.
-      # Si el feed falla, conservamos el events.json versionado en el repo.
-      - name: Actualizar eventos desde Meetup
-        run: node scripts/fetch-events.mjs || echo "Feed no disponible; se usa el events.json existente."
-
-      # Cache busting: versiona las referencias a CSS/JS locales en el HTML
-      # con el SHA corto del commit (ej. css/styles.css?v=57de693). Como el
-      # HTML tiene cache corto (300s) pero los assets son immutable por 7
-      # dias, cambiar la URL fuerza a los navegadores a bajar la version
-      # nueva de inmediato, sin depender de hard-refresh del usuario.
-      #
-      # Solo modifica el archivo en el runner (no en el repo); el sync sube
-      # desde el filesystem del runner.
-      - name: Cache busting de assets (versionar CSS/JS en el HTML)
-        run: |
-          VERSION="${GITHUB_SHA::7}"
-          echo "Versionando assets con ?v=$VERSION"
-          sed -i -E "s#(href=\"css/[^\"?]+\.css)\"#\1?v=$VERSION\"#g" src/index.html
-          sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$VERSION\"#g" src/index.html
-          echo "Referencias versionadas:"
-          grep -nE "(href=\"css/|src=\"js/)" src/index.html
+          name: dist
+          path: dist
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4.2.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # 1) Sync general: HTML y todo lo demás con cache corto.
-      #    OJO: NO usamos --delete aquí para no borrar assets
-      #    mientras se re-suben; el borrado se hace en el paso final.
-      - name: Sync HTML y contenido (cache corto)
+      # El cron corre cada 6 h aunque nada cambie. El build es determinista: si el hash
+      # de dist/ coincide con el último publicado, no se sube ni se invalida nada
+      # (invalidar /* vacía en todos los edges también los assets inmutables).
+      # Push y workflow_dispatch publican siempre.
+      - name: Detectar cambios en dist/
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
-          aws s3 sync src/ "s3://${{ env.S3_BUCKET }}" \
-            --exclude ".git/*" \
-            --exclude "css/*" \
-            --exclude "js/*" \
+          HASH=$(cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          PREV=$(aws s3 cp "s3://${S3_BUCKET}/.deploy-hash" - 2>/dev/null || true)
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ] && [ "$HASH" = "$PREV" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Sin cambios desde el último deploy: no se sube ni se invalida nada."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Orden seguro: primero lo que el HTML nuevo referencia (assets),
+      # luego el HTML, y al final el borrado de huérfanos. Ningún paso
+      # intermedio usa --delete, así una página vieja en caché nunca
+      # apunta a un asset que ya no existe.
+
+      # 1) Assets con hash de Astro: immutable 1 año. --size-only es seguro
+      #    porque el nombre cambia si cambia el contenido; evita re-subir
+      #    (y versionar en S3) cientos de archivos idénticos cada 6 h.
+      - name: Sync assets con hash (/_astro, immutable)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          aws s3 sync dist/_astro/ "s3://${S3_BUCKET}/_astro/" \
+            --size-only \
+            --cache-control "${CACHE_IMMUTABLE}"
+
+      # 2) Fuentes self-hosted: no cambian de contenido sin cambiar de nombre.
+      - name: Sync fuentes (/assets/fonts, immutable)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          if [ -d dist/assets/fonts ]; then
+            aws s3 sync dist/assets/fonts/ "s3://${S3_BUCKET}/assets/fonts/" \
+              --cache-control "${CACHE_IMMUTABLE}"
+          fi
+
+      # 3) Resto de imágenes estáticas de public/assets: 7 días.
+      - name: Sync imágenes estáticas (/assets, 7 días)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          if [ -d dist/assets ]; then
+            aws s3 sync dist/assets/ "s3://${S3_BUCKET}/assets/" \
+              --exclude "fonts/*" \
+              --cache-control "${CACHE_ASSETS}"
+          fi
+
+      # 4) Índice de Pagefind: los nombres estables (pagefind.js, entry.json,
+      #    worker, wasm) revalidan; los archivos con hash son inmutables.
+      - name: Sync índice de búsqueda (/pagefind, revalidar)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          if [ -d dist/pagefind ]; then
+            # Fragmentos, índices y metadatos llevan hash en el nombre: inmutables
+            aws s3 sync dist/pagefind/ "s3://${S3_BUCKET}/pagefind/" \
+              --exclude "*" --include "fragment/*" --include "index/*" --include "*.pf_meta" \
+              --cache-control "${CACHE_IMMUTABLE}"
+            aws s3 sync dist/pagefind/ "s3://${S3_BUCKET}/pagefind/" \
+              --exclude "fragment/*" --exclude "index/*" --exclude "*.pf_meta" \
+              --cache-control "${CACHE_HTML}"
+          fi
+
+      # 5a) Imágenes fuera de _astro/assets/pagefind (favicons, og): sin hash y cambian poco → 7 días.
+      - name: Sync imágenes de la raíz
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}" \
+            --exclude "*" \
+            --include "*.png" --include "*.ico" --include "*.svg" \
+            --exclude "_astro/*" --exclude "assets/*" --exclude "pagefind/*" \
+            --cache-control "${CACHE_ASSETS}"
+
+      # 5b) HTML, XML (sitemap, rss), txt (robots, llms), json y el resto.
+      - name: Sync HTML y contenido (revalidar)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}" \
+            --exclude "_astro/*" \
             --exclude "assets/*" \
-            --cache-control "public, max-age=300, must-revalidate"
+            --exclude "pagefind/*" \
+            --exclude "*.png" --exclude "*.ico" --exclude "*.svg" \
+            --cache-control "${CACHE_HTML}"
 
-      # 2) Assets estáticos con cache largo (se suben DESPUÉS para que
-      #    su cache-control no sea sobrescrito por el sync general).
-      - name: Sync assets estáticos (cache largo)
-        run: |
-          aws s3 sync src/css/ "s3://${{ env.S3_BUCKET }}/css/" \
-            --cache-control "public, max-age=604800, immutable"
-          aws s3 sync src/js/ "s3://${{ env.S3_BUCKET }}/js/" \
-            --cache-control "public, max-age=604800, immutable"
-          aws s3 sync src/assets/ "s3://${{ env.S3_BUCKET }}/assets/" \
-            --cache-control "public, max-age=604800, immutable"
-
-      # 3) Borrado de archivos huérfanos (los que ya no existen en src/)
+      # 6) Borrado de huérfanos (archivos que ya no existen en dist/).
+      #    Todo ya está subido, así que este paso solo elimina.
       - name: Eliminar archivos obsoletos en S3
+        if: steps.changes.outputs.changed == 'true'
         run: |
-          aws s3 sync src/ "s3://${{ env.S3_BUCKET }}" \
+          aws s3 sync dist/ "s3://${S3_BUCKET}" \
             --delete \
-            --exclude ".git/*" \
-            --size-only
+            --size-only \
+            --exclude ".deploy-hash"
+
+      - name: Guardar hash del contenido publicado
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          HASH: ${{ steps.changes.outputs.hash }}
+        run: printf '%s' "$HASH" | aws s3 cp - "s3://${S3_BUCKET}/.deploy-hash" --cache-control "no-store"
 
       - name: Invalidar cache de CloudFront
+        if: steps.changes.outputs.changed == 'true'
         id: invalidation
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
-            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --distribution-id "$DISTRIBUTION_ID" \
             --paths "/*" \
             --query 'Invalidation.Id' \
             --output text)
@@ -138,18 +252,24 @@ jobs:
           echo "Invalidación creada: $INVALIDATION_ID"
 
       - name: Esperar a que la invalidación termine
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+          INVALIDATION_ID: ${{ steps.invalidation.outputs.id }}
         run: |
           aws cloudfront wait invalidation-completed \
-            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
-            --id "${{ steps.invalidation.outputs.id }}"
+            --distribution-id "$DISTRIBUTION_ID" \
+            --id "$INVALIDATION_ID"
 
       - name: Resumen del despliegue
         run: |
           {
-            echo "### Deploy exitoso :rocket:"
+            echo "### Deploy terminado :rocket:"
             echo ""
-            echo "- **Bucket:** ${{ env.S3_BUCKET }}"
-            echo "- **Region:** ${{ env.AWS_REGION }}"
+            echo "- **Disparador:** ${{ github.event_name }}"
+            echo "- **Bucket:** ${S3_BUCKET}"
+            echo "- **Región:** ${AWS_REGION}"
             echo "- **Commit:** ${{ github.sha }}"
-            echo "- **Invalidación:** ${{ steps.invalidation.outputs.id }}"
+            echo "- **Contenido nuevo:** ${{ steps.changes.outputs.changed }}"
+            echo "- **Invalidación:** ${{ steps.invalidation.outputs.id || 'no hizo falta' }}"
           } >> "$GITHUB_STEP_SUMMARY"

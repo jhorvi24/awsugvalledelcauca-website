@@ -1,0 +1,308 @@
+# Roadmap de aprendizaje AWS de AWS User Group Valle del Cauca.
+# Códigos de certificación verificados en aws.amazon.com/certification el 2026-12-12:
+# CLF-C02, SAA-C03, SAP-C03, DVA-C03, DOP-C02, AIF-C01, MLA-C02, AIP-C01, SCS-C03.
+# `courses` referencia ids de src/data/courses.yaml.
+# `talkTags` conecta cada nodo con las charlas de src/content/talks (campo tags).
+# `estimatedHours` es una estimación orientativa de la comunidad, no un dato oficial de AWS.
+
+tracks:
+  - id: fundamentos
+    title: "Fundamentos"
+    tagline: "Entiende qué es la nube, cómo se paga y cuáles son los servicios esenciales de AWS."
+    color: caña
+    nodes:
+      - id: cloud-101
+        title: "Qué es la nube y cómo empezar en AWS sin gastar"
+        summary: "Los conceptos básicos de la computación en la nube y cómo abrir una cuenta con la capa gratuita sin sustos en la factura."
+        objectives:
+          - "Explicar qué son las regiones, las zonas de disponibilidad y las ubicaciones de borde."
+          - "Describir el modelo de responsabilidad compartida."
+          - "Crear una cuenta, activar MFA en el usuario raíz y configurar una alerta de presupuesto."
+        estimatedHours: 10
+        courses: ["aws-educate", "aws-free-tier"]
+        talkTags: ["fundamentos", "carrera"]
+        prerequisites: []
+
+      - id: servicios-esenciales
+        title: "Servicios esenciales: cómputo, almacenamiento, redes y bases de datos"
+        summary: "Práctica guiada con los servicios que aparecen en casi cualquier arquitectura de AWS."
+        objectives:
+          - "Lanzar y conectarte a una instancia de Amazon EC2."
+          - "Crear un bucket de Amazon S3 privado y servir un sitio estático."
+          - "Desplegar una función de AWS Lambda y una base de datos administrada."
+          - "Identificar cuándo usar cada familia de servicios."
+        estimatedHours: 20
+        courses: ["aws-tutoriales-practicos", "aws-cloud-quest"]
+        talkTags: ["fundamentos", "serverless"]
+        prerequisites: ["cloud-101"]
+
+      - id: clf-c02
+        title: "Certificación AWS Certified Cloud Practitioner"
+        certification: "CLF-C02"
+        summary: "Valida tus conocimientos básicos de nube, servicios, seguridad, facturación y soporte de AWS."
+        objectives:
+          - "Repasar los cuatro dominios del examen y su peso."
+          - "Explicar los modelos de precios y las herramientas de costos de AWS."
+          - "Resolver preguntas de práctica con al menos 80 % de aciertos."
+        estimatedHours: 25
+        courses: ["skill-builder-exam-prep-clf-c02", "guia-examen-clf-c02-es"]
+        talkTags: ["certificaciones", "finops", "costos"]
+        prerequisites: ["servicios-esenciales"]
+
+  - id: arquitectura
+    title: "Arquitectura"
+    tagline: "Diseña soluciones seguras, resilientes y costo-eficientes, del nivel Associate al Professional."
+    color: señal
+    nodes:
+      - id: well-architected
+        title: "Los seis pilares de Well-Architected"
+        summary: "El marco de AWS para evaluar arquitecturas y tomar decisiones con criterios explícitos."
+        objectives:
+          - "Nombrar los seis pilares y un principio de diseño de cada uno."
+          - "Aplicar las preguntas de revisión a una carga de trabajo propia."
+          - "Identificar riesgos altos y priorizar mejoras."
+        estimatedHours: 12
+        courses: ["well-architected-framework"]
+        talkTags: ["resiliencia", "costos"]
+        prerequisites: ["clf-c02"]
+
+      - id: redes-vpc
+        title: "Redes en AWS: VPC, subredes y conectividad"
+        summary: "Cómo se conectan y protegen los recursos dentro de AWS y con tus redes existentes."
+        objectives:
+          - "Diseñar una VPC con subredes públicas y privadas en varias zonas de disponibilidad."
+          - "Diferenciar grupos de seguridad y listas de control de acceso de red."
+          - "Elegir entre VPC peering, Transit Gateway, VPN y Direct Connect."
+        estimatedHours: 15
+        courses: ["workshop-aws-networking"]
+        talkTags: ["redes", "vpc", "redes-hibridas"]
+        prerequisites: ["clf-c02"]
+
+      - id: saa-c03
+        title: "Certificación AWS Certified Solutions Architect – Associate"
+        certification: "SAA-C03"
+        summary: "Valida que puedes diseñar arquitecturas seguras, resilientes, de alto rendimiento y costo-eficientes."
+        objectives:
+          - "Diseñar arquitecturas de alta disponibilidad con balanceo de carga y Auto Scaling."
+          - "Elegir el almacenamiento y la base de datos adecuados para cada caso."
+          - "Aplicar controles de seguridad con IAM, cifrado y redes."
+          - "Optimizar costos con los modelos de compra correctos."
+        estimatedHours: 60
+        courses: ["guia-examen-saa-c03-es", "well-architected-framework"]
+        talkTags: ["serverless", "contenedores", "redes"]
+        prerequisites: ["well-architected", "redes-vpc"]
+
+      - id: resiliencia-multi-region
+        title: "Resiliencia, recuperación ante desastres y multirregión"
+        summary: "Cómo mantener tus sistemas en pie ante fallas, desde copias de seguridad hasta arquitecturas activas en varias regiones."
+        objectives:
+          - "Definir RTO y RPO para una carga de trabajo."
+          - "Comparar las estrategias backup and restore, pilot light, warm standby y activo-activo."
+          - "Diseñar copias de seguridad entre cuentas y regiones con AWS Backup."
+        estimatedHours: 20
+        courses: ["well-architected-framework", "workshop-aws-networking"]
+        talkTags: ["recuperacion-ante-desastres", "aws-backup", "multi-region", "rto-rpo"]
+        prerequisites: ["saa-c03"]
+
+      - id: sap-c03
+        title: "Certificación AWS Certified Solutions Architect – Professional"
+        certification: "SAP-C03"
+        summary: "Valida habilidades avanzadas para diseñar soluciones complejas y optimizadas en organizaciones con muchas cuentas."
+        objectives:
+          - "Diseñar arquitecturas multicuenta con AWS Organizations y controles centralizados."
+          - "Planear migraciones y modernizaciones de cargas existentes."
+          - "Balancear costo, rendimiento y fiabilidad en escenarios complejos."
+        estimatedHours: 100
+        courses: ["guia-examen-sap-c03", "well-architected-framework"]
+        talkTags: ["multi-region", "resiliencia"]
+        prerequisites: ["resiliencia-multi-region"]
+
+  - id: devops
+    title: "Desarrollo y DevOps"
+    tagline: "Construye, despliega y opera aplicaciones en AWS con serverless, contenedores y automatización."
+    color: atardecer
+    nodes:
+      - id: serverless-dev
+        title: "Aplicaciones serverless con Lambda, API Gateway y DynamoDB"
+        summary: "El patrón más común para construir APIs en AWS sin administrar servidores."
+        objectives:
+          - "Construir una API REST con Amazon API Gateway y AWS Lambda."
+          - "Modelar datos en Amazon DynamoDB a partir de los patrones de acceso."
+          - "Aplicar permisos de mínimo privilegio a cada función."
+        estimatedHours: 20
+        courses: ["workshop-serverless-patterns"]
+        talkTags: ["serverless", "lambda", "dynamodb"]
+        prerequisites: ["clf-c02"]
+
+      - id: contenedores
+        title: "Contenedores con Amazon ECS y AWS Fargate"
+        summary: "Cómo empaquetar y ejecutar aplicaciones en contenedores, y cuándo preferirlos frente a serverless."
+        objectives:
+          - "Publicar una imagen en Amazon ECR y desplegarla en Amazon ECS con Fargate."
+          - "Configurar escalado automático y observabilidad de un servicio."
+          - "Comparar Lambda, ECS, EKS y Fargate según costo y operación."
+        estimatedHours: 18
+        courses: ["workshop-amazon-ecs"]
+        talkTags: ["contenedores", "ecs"]
+        prerequisites: ["serverless-dev"]
+
+      - id: dva-c03
+        title: "Certificación AWS Certified Developer – Associate"
+        certification: "DVA-C03"
+        summary: "Valida que puedes desarrollar, probar, desplegar y depurar aplicaciones en AWS, incluido el desarrollo asistido por IA."
+        objectives:
+          - "Usar los SDK y la CLI de AWS con credenciales temporales."
+          - "Desplegar con AWS SAM o AWS CDK y estrategias de despliegue gradual."
+          - "Depurar con Amazon CloudWatch y AWS X-Ray."
+        estimatedHours: 50
+        courses: ["skill-builder-exam-prep-dva-c03", "workshop-serverless-patterns"]
+        talkTags: ["serverless", "ci-cd"]
+        prerequisites: ["serverless-dev"]
+
+      - id: iac-cicd
+        title: "Infraestructura como código y pipelines CI/CD"
+        summary: "Automatiza la creación de infraestructura y los despliegues para que sean repetibles y auditables."
+        objectives:
+          - "Definir infraestructura con AWS CDK, CloudFormation o Terraform."
+          - "Construir un pipeline con pruebas, aprobación y despliegue automático."
+          - "Aplicar despliegues blue/green o canary con rollback."
+        estimatedHours: 25
+        courses: ["workshop-cicd-on-aws"]
+        talkTags: ["ci-cd", "terraform", "iac", "localstack"]
+        prerequisites: ["dva-c03"]
+
+      - id: dop-c02
+        title: "Certificación AWS Certified DevOps Engineer – Professional"
+        certification: "DOP-C02"
+        summary: "Valida que puedes automatizar, operar y gestionar sistemas distribuidos en AWS a escala."
+        objectives:
+          - "Diseñar pipelines de entrega continua para varias cuentas."
+          - "Implementar monitoreo, alertas y respuesta automática a incidentes."
+          - "Gestionar configuración y cumplimiento como código."
+        estimatedHours: 90
+        courses: ["workshop-cicd-on-aws", "skill-builder-exam-prep-dva-c03"]
+        talkTags: ["ci-cd", "gestion-de-cambios", "resiliencia"]
+        prerequisites: ["iac-cicd", "contenedores"]
+
+  - id: ia
+    title: "Datos e IA"
+    tagline: "De los fundamentos de IA a construir aplicaciones con IA generativa, RAG y agentes en AWS."
+    color: lila
+    nodes:
+      - id: aif-c01
+        title: "Certificación AWS Certified AI Practitioner"
+        certification: "AIF-C01"
+        summary: "Los fundamentos de IA, machine learning e IA generativa, y cómo usarlos de forma responsable en AWS."
+        objectives:
+          - "Diferenciar IA, machine learning, deep learning e IA generativa."
+          - "Explicar qué son los modelos fundacionales, los tokens y los embeddings."
+          - "Identificar prácticas de IA responsable y riesgos como las alucinaciones."
+        estimatedHours: 25
+        courses: ["guia-examen-aif-c01-es"]
+        talkTags: ["ia-generativa", "datos"]
+        prerequisites: ["clf-c02"]
+
+      - id: bedrock-genai
+        title: "IA generativa con Amazon Bedrock"
+        summary: "Integra modelos fundacionales en tus aplicaciones mediante una API administrada."
+        objectives:
+          - "Invocar modelos de Amazon Bedrock desde una aplicación."
+          - "Diseñar prompts y ajustar parámetros como la temperatura."
+          - "Aplicar Amazon Bedrock Guardrails para filtrar contenido."
+        estimatedHours: 15
+        courses: ["workshop-amazon-bedrock"]
+        talkTags: ["bedrock", "ia-generativa"]
+        prerequisites: ["aif-c01"]
+
+      - id: mla-c02
+        title: "Certificación AWS Certified Machine Learning Engineer – Associate"
+        certification: "MLA-C02"
+        summary: "Valida que puedes construir, desplegar y mantener soluciones de ML y modelos fundacionales en producción."
+        objectives:
+          - "Preparar datos para entrenamiento con servicios de AWS."
+          - "Entrenar, desplegar y monitorear modelos con Amazon SageMaker AI."
+          - "Automatizar pipelines de ML (MLOps) y controlar su costo."
+        estimatedHours: 70
+        courses: ["skill-builder-exam-prep-mla-c02"]
+        talkTags: ["datos", "gobierno-de-datos"]
+        prerequisites: ["aif-c01"]
+
+      - id: rag-agentes
+        title: "RAG y agentes de IA con Strands y Bedrock AgentCore"
+        summary: "Conecta modelos con tus datos y herramientas, y lleva agentes a producción con identidad, memoria y trazabilidad."
+        objectives:
+          - "Construir un flujo RAG con Amazon Bedrock Knowledge Bases."
+          - "Crear un agente con Strands Agents que use herramientas vía MCP."
+          - "Desplegar y observar un agente en Amazon Bedrock AgentCore."
+          - "Estimar y controlar el costo por conversación."
+        estimatedHours: 25
+        courses: ["workshop-strands-agents", "workshop-agentcore-getting-started"]
+        talkTags: ["agentes", "bedrock-agentcore", "strands-agents", "mcp", "kiro"]
+        prerequisites: ["bedrock-genai"]
+
+      - id: aip-c01
+        title: "Certificación AWS Certified Generative AI Developer – Professional"
+        certification: "AIP-C01"
+        summary: "Valida que puedes diseñar, integrar y operar soluciones de IA generativa en producción sobre AWS."
+        objectives:
+          - "Diseñar arquitecturas con modelos fundacionales, RAG y agentes."
+          - "Evaluar la calidad, seguridad y costo de una aplicación generativa."
+          - "Operar soluciones generativas con monitoreo y gobierno."
+        estimatedHours: 80
+        courses: ["guia-examen-aip-c01", "workshop-agentcore-getting-started"]
+        talkTags: ["ia-generativa", "agentes", "bedrock"]
+        prerequisites: ["rag-agentes"]
+
+  - id: seguridad
+    title: "Seguridad"
+    tagline: "Protege identidades, datos e infraestructura, y responde a incidentes en AWS."
+    color: coral
+    nodes:
+      - id: iam-fundamentos
+        title: "Identidad y acceso con IAM"
+        summary: "La base de la seguridad en AWS: quién puede hacer qué, sobre qué recursos y bajo qué condiciones."
+        objectives:
+          - "Escribir políticas de IAM con mínimo privilegio."
+          - "Usar roles y credenciales temporales en lugar de llaves de acceso fijas."
+          - "Configurar IAM Identity Center para acceso de personas a varias cuentas."
+        estimatedHours: 12
+        courses: ["workshop-foundational-security"]
+        talkTags: ["seguridad", "iam"]
+        prerequisites: ["clf-c02"]
+
+      - id: deteccion-respuesta
+        title: "Detección y respuesta a incidentes"
+        summary: "Visibilidad y reacción ante amenazas con los servicios de seguridad administrados de AWS."
+        objectives:
+          - "Registrar la actividad de la cuenta con AWS CloudTrail."
+          - "Detectar amenazas con Amazon GuardDuty y centralizar hallazgos en AWS Security Hub."
+          - "Automatizar respuestas con Amazon EventBridge y AWS Lambda."
+        estimatedHours: 15
+        courses: ["workshop-foundational-security"]
+        talkTags: ["seguridad"]
+        prerequisites: ["iam-fundamentos"]
+
+      - id: proteccion-datos
+        title: "Protección de datos y resiliencia ante ransomware"
+        summary: "Cifrado, gestión de secretos y copias de seguridad inmutables para que tus datos sobrevivan a un incidente."
+        objectives:
+          - "Cifrar datos en reposo y en tránsito con AWS KMS y AWS Certificate Manager."
+          - "Gestionar y rotar credenciales con AWS Secrets Manager."
+          - "Proteger respaldos con AWS Backup entre cuentas y regiones."
+        estimatedHours: 15
+        courses: ["workshop-foundational-security", "well-architected-framework"]
+        talkTags: ["aws-backup", "ransomware", "gobierno-de-datos"]
+        prerequisites: ["iam-fundamentos"]
+
+      - id: scs-c03
+        title: "Certificación AWS Certified Security – Specialty"
+        certification: "SCS-C03"
+        summary: "Valida conocimientos avanzados para asegurar cargas de trabajo y responder a incidentes en AWS."
+        objectives:
+          - "Diseñar controles de detección y respuesta para varias cuentas."
+          - "Proteger infraestructura de red y cómputo en profundidad."
+          - "Aplicar gobierno y cumplimiento con controles preventivos y detectivos."
+        estimatedHours: 70
+        courses: ["guia-examen-scs-c03"]
+        talkTags: ["seguridad", "iam"]
+        prerequisites: ["deteccion-respuesta", "proteccion-datos", "saa-c03"]

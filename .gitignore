@@ -2,7 +2,6 @@
 terraform/.terraform/
 terraform/*.tfstate
 terraform/*.tfstate.backup
-terraform/.terraform.lock.hcl
 terraform/terraform.tfvars
 terraform/.build/
 
@@ -19,6 +18,32 @@ Thumbs.db
 # Logs
 *.log
 
-# Node / herramientas de validación
+# Node / Astro (pnpm: pnpm-lock.yaml SÍ se versiona)
 node_modules/
+dist/
+.astro/
+# Evita commitear un lockfile de npm por error: el gestor es pnpm
 package-lock.json
+
+# Variables de entorno (documentarlas en .env.example)
+.env
+.env.*
+!.env.example
+
+# Tests y reportes
+test-results/
+playwright-report/
+.lighthouseci/
+lychee/
+
+# Capturas de verificación local
+.playwright-mcp/
+
+# Python
+__pycache__/
+
+# Video de presentación: salidas generadas (frames, wav, mp4)
+promo/out/
+
+# Plan original de diseño (local, no se versiona)
+claude/

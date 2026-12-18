@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { LINKS } from '../lib/site';
+---
+
+<BaseLayout
+  title="Código de conducta"
+  description="Código de conducta del AWS User Group Valle del Cauca, basado en el Contributor Covenant 2.1: cómo esperamos tratarnos y cómo reportar un incidente."
+>
+  <article class="wrap coc">
+    <header class="coc-head">
+      <h1>Código de conducta</h1>
+      <p class="coc-lead">
+        Queremos que cada meetup, cada hilo y cada charla sean un lugar donde cualquiera pueda aprender y compartir sin miedo.
+        Este código aplica a todos: asistentes, speakers, organizadores y patrocinadores.
+      </p>
+    </header>
+
+    <div class="prose-ug">
+      <h2>Nuestro compromiso</h2>
+      <p>
+        Como miembros, colaboradores y organizadores nos comprometemos a que la participación en el AWS User Group Valle del
+        Cauca sea una experiencia libre de acoso para todas las personas, sin importar edad, tamaño corporal, discapacidad
+        visible o invisible, etnia, características sexuales, identidad o expresión de género, nivel de experiencia,
+        educación, nivel socioeconómico, nacionalidad, apariencia personal, raza, religión u orientación sexual.
+      </p>
+      <p>Nos comprometemos a actuar e interactuar de maneras que contribuyan a una comunidad abierta, acogedora, diversa, inclusiva y sana.</p>
+
+      <h2>Lo que esperamos</h2>
+      <ul>
+        <li>Mostrar empatía y amabilidad hacia otras personas.</li>
+        <li>Respetar opiniones, puntos de vista y experiencias distintas a las nuestras.</li>
+        <li>Dar y recibir retroalimentación constructiva con cortesía.</li>
+        <li>Asumir la responsabilidad de nuestros errores, disculparnos con quienes se vieron afectados y aprender de la experiencia.</li>
+        <li>Enfocarnos en lo que es mejor para la comunidad en su conjunto, no solo para nosotros.</li>
+        <li>Recordar que todos empezamos alguna vez: ninguna pregunta es tonta.</li>
+      </ul>
+
+      <h2>Lo que no aceptamos</h2>
+      <ul>
+        <li>Lenguaje o imágenes sexualizadas y atención o insinuaciones sexuales de cualquier tipo.</li>
+        <li>Comentarios despectivos, insultos, burlas o ataques personales o políticos.</li>
+        <li>Acoso en público o en privado, incluido seguir, fotografiar o grabar a alguien que pidió no hacerlo.</li>
+        <li>Publicar información privada de otras personas, como su dirección física o de correo, sin su permiso explícito.</li>
+        <li>Spam comercial, venta agresiva o reclutamiento insistente durante las actividades.</li>
+        <li>Cualquier otra conducta que razonablemente se considere inapropiada en un entorno profesional.</li>
+      </ul>
+
+      <h2>Dónde aplica</h2>
+      <p>
+        En los eventos presenciales y virtuales, en las discusiones de GitHub, en los comentarios de este sitio, en nuestras
+        redes sociales y en cualquier espacio donde una persona represente a la comunidad.
+      </p>
+
+      <h2>Cómo reportar</h2>
+      <p>
+        Si vives o presencias una situación que va en contra de este código, avísale a cualquier persona del equipo
+        organizador. Durante un evento presencial puedes hablar con nosotros directamente. En cualquier otro momento,
+        escríbenos un mensaje privado por <a href={LINKS.meetup} target="_blank" rel="noopener noreferrer">Meetup</a> o por <a
+          href={LINKS.linkedin}
+          target="_blank"
+          rel="noopener noreferrer">LinkedIn</a
+        >.
+      </p>
+      <p>
+        Todos los reportes se revisan con prontitud y con reserva. Respetaremos la privacidad y la seguridad de quien reporta.
+      </p>
+
+      <h2>Consecuencias</h2>
+      <p>Los organizadores aplicarán la medida que consideren adecuada según la gravedad, desde una corrección privada hasta la expulsión:</p>
+      <ul>
+        <li><b>Corrección:</b> una conversación privada que explica por qué la conducta fue inapropiada.</li>
+        <li><b>Advertencia:</b> un aviso con consecuencias si el comportamiento se repite.</li>
+        <li><b>Suspensión temporal:</b> no participar en actividades ni espacios de la comunidad durante un tiempo.</li>
+        <li><b>Expulsión permanente:</b> para patrones de conducta o casos graves, como el acoso a una persona.</li>
+      </ul>
+
+      <h2>Atribución</h2>
+      <p>
+        Este código está adaptado del <a href="https://www.contributor-covenant.org/es/version/2/1/code_of_conduct/" target="_blank" rel="noopener noreferrer"
+          >Contributor Covenant, versión 2.1</a
+        >.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .coc {
+    padding-block: clamp(4rem, 9vw, 7rem) 2rem;
+  }
+
+  .coc-head {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .coc-head h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    max-width: 12ch;
+  }
+
+  .coc-lead {
+    margin-top: 1.25rem;
+    max-width: 60ch;
+    font-size: var(--text-xl);
+    color: var(--text-muted);
+  }
+</style>

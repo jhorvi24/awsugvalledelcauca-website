@@ -1,0 +1,146 @@
+---
+import { Play } from '@lucide/astro';
+import { ytSrcset, ytWebp } from '../../lib/content';
+
+interface Props {
+  id: string;
+  title: string;
+  /** clave para el XP de "viste una charla" */
+  awardKey: string;
+  vtName?: string;
+}
+
+const { id, title, awardKey, vtName } = Astro.props;
+---
+
+<div class="lyt" data-lyt={id} data-title={title} data-award-key={awardKey} style={vtName ? `view-transition-name:${vtName}` : undefined}>
+  <!-- 1280w solo en pantallas anchas: en móvil el DPR alto haría elegir maxres (~100 KB) para el LCP -->
+  <picture>
+    <source media="(min-width: 1024px)" srcset={ytSrcset(id, true)} sizes="60vw" />
+    <img
+      src={ytWebp(id, 'sddefault')}
+      srcset={ytSrcset(id)}
+      sizes="calc(100vw - 2rem)"
+      alt=""
+      width="1280"
+      height="720"
+      decoding="async"
+      fetchpriority="high"
+      data-lyt-img
+    />
+  </picture>
+  <button type="button" class="lyt-play" aria-label={`Reproducir: ${title}`}>
+    <span class="lyt-btn hex"><Play size={26} aria-hidden="true" /></span>
+  </button>
+  <noscript><a href={`https://www.youtube.com/watch?v=${id}`} class="lyt-noscript">Ver en YouTube</a></noscript>
+</div>
+
+<script>
+  import { award } from '../../scripts/passport-store';
+
+  // Si YouTube no tiene una variante (gris de 120 px o error), caemos a hqdefault, que siempre existe
+  const fallback = (img: HTMLImageElement) => {
+    const hq = img.currentSrc.replace(/(maxresdefault|sddefault)/, 'hqdefault');
+    if (hq === img.currentSrc) return;
+    img.closest('picture')?.querySelectorAll('source').forEach((s) => s.remove());
+    img.removeAttribute('srcset');
+    img.src = hq;
+  };
+  const fixThumb = (img: HTMLImageElement) => {
+    if (img.naturalWidth > 0 && img.naturalWidth <= 120) fallback(img);
+  };
+  document.querySelectorAll<HTMLImageElement>('[data-lyt-img]').forEach((img) => {
+    if (img.complete) fixThumb(img);
+    else img.addEventListener('load', () => fixThumb(img), { once: true });
+    img.addEventListener('error', () => fallback(img), { once: true });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-lyt]').forEach((box) => {
+    const btn = box.querySelector('button');
+    btn?.addEventListener('click', () => {
+      const id = box.dataset.lyt!;
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+      iframe.title = box.dataset.title ?? 'Video de YouTube';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.allowFullscreen = true;
+      box.replaceChildren(iframe);
+      box.classList.add('is-playing');
+      iframe.focus();
+      award('watch_talk', box.dataset.awardKey);
+    });
+  });
+</script>
+
+<style>
+  .lyt {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+  }
+
+  .lyt img,
+  .lyt :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 0;
+  }
+
+  .lyt img {
+    transition:
+      transform var(--dur-page) var(--ease-out),
+      filter var(--dur-page) var(--ease-out);
+    filter: saturate(0.9);
+  }
+
+  .lyt-play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border: 0;
+    background: linear-gradient(to top, rgb(7 10 18 / 0.55), transparent 60%);
+    cursor: pointer;
+  }
+
+  .lyt-btn {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 84px;
+    background: var(--accent);
+    color: #070a12;
+    transition: transform var(--dur-state) var(--ease-spring);
+  }
+
+  .lyt-btn :global(svg) {
+    fill: currentColor;
+    margin-left: 4px;
+  }
+
+  .lyt:hover img {
+    transform: scale(1.03);
+    filter: saturate(1.1);
+  }
+
+  .lyt:hover .lyt-btn,
+  .lyt-play:focus-visible .lyt-btn {
+    transform: scale(1.1) rotate(-4deg);
+  }
+
+  .lyt-noscript {
+    position: absolute;
+    inset: auto 12px 12px auto;
+    padding: 6px 10px;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+</style>

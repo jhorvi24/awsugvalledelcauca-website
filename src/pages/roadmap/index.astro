@@ -1,0 +1,789 @@
+---
+import { Check, Clock, ExternalLink, Play, RotateCcw } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { allCourses, publishedTalks, roadmap, talkUrl, TRACK_TOKEN } from '../../lib/content';
+
+const tracks = roadmap();
+const [courses, talks] = await Promise.all([allCourses(), publishedTalks()]);
+const courseById = new Map(courses.map((c) => [c.id, c]));
+const nodeTitle = new Map(tracks.flatMap((t) => t.nodes.map((n) => [n.id, n.title] as const)));
+const totalNodes = tracks.reduce((a, t) => a + t.nodes.length, 0);
+const totalHours = tracks.reduce((a, t) => a + t.nodes.reduce((b, n) => b + (n.estimatedHours ?? 0), 0), 0);
+const COST: Record<string, string> = { free: 'Gratis', paid: 'Pago', freemium: 'Freemium' };
+
+const talksFor = (tags: string[] = []) => talks.filter((t) => t.data.tags.some((x) => tags.includes(x))).slice(0, 3);
+
+const graph = tracks.map((t) => ({
+  id: t.id,
+  title: t.title,
+  nodes: t.nodes.map((n) => ({ id: n.id, title: n.title, hours: n.estimatedHours ?? 0, pre: n.prerequisites ?? [] })),
+}));
+---
+
+<BaseLayout
+  title="Roadmap de aprendizaje AWS"
+  description={`Rutas por certificación de AWS: Cloud Practitioner, Solutions Architect, Developer, DevOps, IA y Seguridad. ${totalNodes} hitos con cursos y charlas recomendadas.`}
+>
+  <header class="wrap rm-hero">
+    <div>
+      <h1>Tu ruta en AWS, hito por hito</h1>
+      <p class="rm-lead">
+        Cinco rutas, de tu primera cuenta a una certificación Professional. Cada hito trae objetivos concretos, cursos
+        recomendados y charlas de la comunidad. Márcalo cuando lo completes y mira cómo se enciende tu mapa.
+      </p>
+    </div>
+    <div class="rm-status panel" aria-live="polite">
+      <div class="rm-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+          <circle cx="60" cy="60" r="52" class="ring-fg" pathLength="100" data-total-ring></circle>
+        </svg>
+        <span class="rm-ring-n mono"><b data-total-done>0</b>/{totalNodes}</span>
+      </div>
+      <div class="rm-status-text">
+        <p><b data-total-pct>0 %</b> del mapa completado</p>
+        <p class="muted mono"><span data-total-hours>0</span> de ~{totalHours} h estimadas</p>
+        <p class="rm-next" data-next-step hidden>
+          Siguiente paso recomendado: <a href="#" class="link" data-next-link></a>
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="wrap rm-tabs" aria-label="Rutas del roadmap">
+    <ul role="list">
+      {
+        tracks.map((t) => (
+          <li>
+            <a href={`#${t.id}`} class="rm-tab" style={`--tc:${TRACK_TOKEN[t.color]}`} data-tab={t.id}>
+              <span class="rm-tab-dot hex" aria-hidden="true" />
+              {t.title}
+              <span class="rm-tab-count mono" data-track-count={t.id}>
+                0/{t.nodes.length}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="wrap rm-tracks">
+    {
+      tracks.map((t) => (
+        <section id={t.id} class="track" style={`--tc:${TRACK_TOKEN[t.color]}`} aria-labelledby={`${t.id}-title`} data-track={t.id}>
+          <header class="track-head">
+            <h2 id={`${t.id}-title`}>{t.title}</h2>
+            <p>{t.tagline}</p>
+          </header>
+          <div class="circuit-wrap">
+          <span class="circuit-line" aria-hidden="true">
+            <span class="circuit-fill" data-track-fill={t.id} />
+          </span>
+          <ol class="circuit" role="list">
+            {t.nodes.map((n, i) => {
+              const related = talksFor(n.talkTags);
+              return (
+                <li id={n.id} class="station" data-node={n.id} data-hours={n.estimatedHours ?? 0}>
+                  <span class="station-hex hex mono" aria-hidden="true">
+                    <span class="station-n">{i + 1}</span>
+                    <Check size={18} class="station-check" />
+                  </span>
+                  <div class="station-card panel spot">
+                    <div class="station-top">
+                      {n.certification && <span class="cert mono">{n.certification}</span>}
+                      {n.estimatedHours && (
+                        <span class="hours mono">
+                          <Clock size={14} aria-hidden="true" /> ~{n.estimatedHours} h
+                        </span>
+                      )}
+                    </div>
+                    <h3>{n.title}</h3>
+                    <p class="station-sum">{n.summary}</p>
+                    <details class="station-more">
+                      <summary>Ver objetivos y recursos</summary>
+                      <div class="station-detail">
+                        <div>
+                          <h4>Al terminar podrás</h4>
+                          <ul class="objectives" role="list">
+                            {n.objectives.map((o) => (
+                              <li>{o}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        {(n.courses ?? []).length > 0 && (
+                          <div>
+                            <h4>Cursos recomendados</h4>
+                            <ul class="res" role="list">
+                              {(n.courses ?? []).map((cid) => {
+                                const c = courseById.get(cid);
+                                return c ? (
+                                  <li>
+                                    <a href={c.data.url} target="_blank" rel="noopener noreferrer" class="res-link">
+                                      <span>
+                                        {c.data.title}
+                                        <small>
+                                          {c.data.provider} · {COST[c.data.cost]} · {c.data.language === 'es' ? 'Español' : c.data.language === 'en' ? 'Inglés' : 'Varios idiomas'}
+                                        </small>
+                                      </span>
+                                      <ExternalLink size={15} aria-hidden="true" />
+                                    </a>
+                                  </li>
+                                ) : null;
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                        {related.length > 0 && (
+                          <div>
+                            <h4>Charlas de la comunidad</h4>
+                            <ul class="res" role="list">
+                              {related.map((rt) => (
+                                <li>
+                                  <a href={talkUrl(rt)} class="res-link">
+                                    <span>{rt.data.title}</span>
+                                    <Play size={15} aria-hidden="true" />
+                                  </a>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {(n.prerequisites ?? []).length > 0 && (
+                          <p class="prereq">
+                            Antes conviene:{' '}
+                            {(n.prerequisites ?? []).map((p, k) => (
+                              <>
+                                {k > 0 && ', '}
+                                <a href={`#${p}`} class="link">
+                                  {nodeTitle.get(p) ?? p}
+                                </a>
+                              </>
+                            ))}
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                    <button type="button" class="btn btn-sm station-toggle" data-toggle={n.id} aria-pressed="false">
+                      <Check size={16} aria-hidden="true" />
+                      <span data-toggle-label>Marcar como completado</span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          </div>
+        </section>
+      ))
+    }
+  </div>
+
+  <div class="wrap rm-foot">
+    <p>Las horas son estimaciones orientativas de la comunidad, no datos oficiales de AWS. Tu progreso se guarda solo en este navegador.</p>
+    <button type="button" class="btn btn-sm btn-ghost" data-reset><RotateCcw size={15} aria-hidden="true" /> Reiniciar mi progreso del roadmap</button>
+  </div>
+
+  <script type="application/json" id="rm-graph" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />
+</BaseLayout>
+
+<script>
+  import { award, burst, getPassport, toast, updatePassport } from '../../scripts/passport-store';
+
+  type G = { id: string; title: string; nodes: { id: string; title: string; hours: number; pre: string[] }[] }[];
+  const graph = JSON.parse(document.getElementById('rm-graph')!.textContent || '[]') as G;
+  const all = graph.flatMap((t) => t.nodes.map((n) => ({ ...n, track: t.id })));
+
+  function render() {
+    const done = new Set(getPassport().roadmap);
+    let hours = 0;
+    for (const n of all) {
+      const li = document.querySelector<HTMLElement>(`[data-node="${n.id}"]`);
+      const on = done.has(n.id);
+      if (on) hours += n.hours;
+      li?.classList.toggle('is-done', on);
+      const btn = document.querySelector<HTMLButtonElement>(`[data-toggle="${n.id}"]`);
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(on));
+        btn.querySelector('[data-toggle-label]')!.textContent = on ? 'Completado' : 'Marcar como completado';
+      }
+    }
+    for (const t of graph) {
+      const n = t.nodes.filter((x) => done.has(x.id)).length;
+      document.querySelectorAll(`[data-track-count="${t.id}"]`).forEach((el) => (el.textContent = `${n}/${t.nodes.length}`));
+      // la línea se llena hasta el último hito completado consecutivo
+      let streak = 0;
+      for (const x of t.nodes) {
+        if (done.has(x.id)) streak++;
+        else break;
+      }
+      const fill = document.querySelector<HTMLElement>(`[data-track-fill="${t.id}"]`);
+      if (fill) fill.style.setProperty('--p', String(t.nodes.length > 1 ? Math.max(0, streak - 1) / (t.nodes.length - 1) : streak));
+      document.querySelector(`[data-tab="${t.id}"]`)?.classList.toggle('is-complete', n === t.nodes.length && n > 0);
+    }
+    const total = all.length;
+    const d = all.filter((n) => done.has(n.id)).length;
+    const pct = total ? Math.round((d / total) * 100) : 0;
+    document.querySelector('[data-total-done]')!.textContent = String(d);
+    document.querySelector('[data-total-pct]')!.textContent = `${pct} %`;
+    document.querySelector('[data-total-hours]')!.textContent = String(hours);
+    document.querySelector<SVGCircleElement>('[data-total-ring]')!.style.strokeDasharray = `${pct} 100`;
+
+    const next = all.find((n) => !done.has(n.id) && n.pre.every((p) => done.has(p)));
+    const box = document.querySelector<HTMLElement>('[data-next-step]')!;
+    const link = document.querySelector<HTMLAnchorElement>('[data-next-link]')!;
+    box.hidden = !next;
+    if (next) {
+      link.textContent = next.title;
+      link.href = `#${next.id}`;
+    }
+    document.querySelectorAll('.station').forEach((el) => el.classList.remove('is-next'));
+    if (next) document.querySelector(`[data-node="${next.id}"]`)?.classList.add('is-next');
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('[data-toggle]');
+    if (btn) {
+      const id = btn.dataset.toggle!;
+      const was = getPassport().roadmap.includes(id);
+      if (was) {
+        updatePassport((s) => {
+          s.roadmap = s.roadmap.filter((x) => x !== id);
+        });
+      } else {
+        updatePassport((s) => {
+          s.roadmap = [...s.roadmap, id];
+        });
+        award('roadmap_node', id);
+        const r = btn.getBoundingClientRect();
+        burst(30, { x: r.left + r.width / 2, y: r.top });
+        const track = graph.find((t) => t.nodes.some((n) => n.id === id));
+        const done = new Set(getPassport().roadmap);
+        if (track && track.nodes.every((n) => done.has(n.id))) {
+          burst(140);
+          toast(`<b>Ruta completa</b><span>Terminaste ${track.title}. Eso merece una charla: cuéntale a la comunidad.</span>`, 'accent', 5000);
+        }
+      }
+      render();
+    }
+    if ((e.target as Element).closest('[data-reset]')) {
+      if (confirm('¿Reiniciar tu progreso del roadmap? El XP que ganaste se conserva.')) {
+        updatePassport((s) => {
+          s.roadmap = [];
+        });
+        render();
+      }
+    }
+  });
+
+  // Pestaña activa según la ruta visible
+  const tabs = document.querySelectorAll<HTMLElement>('[data-tab]');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        tabs.forEach((t) => {
+          const on = t.dataset.tab === (en.target as HTMLElement).dataset.track;
+          if (on) {
+            t.setAttribute('aria-current', 'true');
+            // En móvil la lista se desplaza: que la pestaña activa quede a la vista
+            const ul = t.closest('ul');
+            if (ul && ul.scrollWidth > ul.clientWidth) {
+              const left = t.offsetLeft - (ul.clientWidth - t.offsetWidth) / 2;
+              ul.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }
+          } else t.removeAttribute('aria-current');
+        });
+      }
+    },
+    { rootMargin: '-40% 0px -55% 0px' },
+  );
+  document.querySelectorAll('[data-track]').forEach((s) => io.observe(s));
+
+  // Degradado en los bordes de la lista de pestañas cuando hay más contenido a los lados
+  const tabList = document.querySelector<HTMLElement>('.rm-tabs ul');
+  if (tabList) {
+    const edges = () => {
+      const max = tabList.scrollWidth - tabList.clientWidth;
+      tabList.classList.toggle('fade-l', tabList.scrollLeft > 4);
+      tabList.classList.toggle('fade-r', tabList.scrollLeft < max - 4);
+    };
+    tabList.addEventListener('scroll', edges, { passive: true });
+    new ResizeObserver(edges).observe(tabList);
+    edges();
+  }
+
+  // Abrir el detalle al llegar por ancla
+  const openHash = () => {
+    const el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    el?.querySelector('details')?.setAttribute('open', '');
+  };
+  addEventListener('hashchange', openHash);
+  openHash();
+  render();
+</script>
+
+<style>
+  .rm-hero {
+    display: grid;
+    gap: 2rem;
+    align-items: end;
+    padding-block: clamp(3rem, 7vw, 5.5rem) 2rem;
+  }
+
+  @media (min-width: 1000px) {
+    .rm-hero {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+
+  .rm-hero h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    max-width: 12ch;
+  }
+
+  .rm-lead {
+    margin-top: 1.25rem;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+    max-width: 56ch;
+  }
+
+  .rm-status {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .rm-ring {
+    position: relative;
+    flex: none;
+    width: 112px;
+    height: 112px;
+  }
+
+  .rm-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg,
+  .ring-fg {
+    fill: none;
+    stroke-width: 10;
+  }
+
+  .ring-bg {
+    stroke: var(--bg-sunken);
+  }
+
+  .ring-fg {
+    stroke: var(--cane);
+    stroke-linecap: round;
+    stroke-dasharray: 0 100;
+    transition: stroke-dasharray 900ms var(--ease-out);
+    filter: drop-shadow(0 0 6px color-mix(in oklab, var(--cane) 60%, transparent));
+  }
+
+  .rm-ring-n {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .rm-ring-n b {
+    font-size: var(--text-2xl);
+    color: var(--text);
+  }
+
+  .rm-status-text {
+    display: grid;
+    gap: 4px;
+  }
+
+  .rm-status-text .muted {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .rm-next {
+    margin-top: 6px;
+    font-size: var(--text-sm);
+  }
+
+  .rm-tabs {
+    position: sticky;
+    top: calc(var(--nav-h) + 18px);
+    z-index: 20;
+    margin-bottom: 2rem;
+  }
+
+  .rm-tabs ul {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    scrollbar-width: none;
+    --fl: #000;
+    --fr: #000;
+    mask-image: linear-gradient(90deg, var(--fl), #000 28px, #000 calc(100% - 28px), var(--fr));
+  }
+
+  .rm-tabs ul.fade-l {
+    --fl: transparent;
+  }
+
+  .rm-tabs ul.fade-r {
+    --fr: transparent;
+  }
+
+  .rm-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-state),
+      color var(--dur-state);
+  }
+
+  .rm-tab:hover,
+  .rm-tab[aria-current] {
+    background: var(--bg-sunken);
+    color: var(--text);
+  }
+
+  .rm-tab-dot {
+    width: 10px;
+    height: 11px;
+    background: var(--tc);
+  }
+
+  .rm-tab-count {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .rm-tab.is-complete .rm-tab-count {
+    color: var(--tc);
+  }
+
+  .track {
+    padding-block: 2.5rem;
+    scroll-margin-top: calc(var(--nav-h) + 90px);
+  }
+
+  .track-head {
+    margin-bottom: 1.75rem;
+  }
+
+  .track-head h2 {
+    font-size: var(--text-4xl);
+    font-weight: 600;
+    color: var(--tc);
+  }
+
+  .track-head p {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    max-width: 60ch;
+  }
+
+  .circuit-wrap {
+    position: relative;
+    max-width: 940px;
+  }
+
+  .circuit {
+    position: relative;
+    display: grid;
+    gap: 18px;
+    max-width: 940px;
+    padding: 0;
+  }
+
+  .circuit-line {
+    position: absolute;
+    left: 27px;
+    top: 30px;
+    bottom: 30px;
+    width: 3px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--tc) 18%, var(--bg-sunken));
+  }
+
+  .circuit-fill {
+    --p: 0;
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--p) * 100%);
+    border-radius: inherit;
+    background: var(--tc);
+    box-shadow: 0 0 14px var(--tc);
+    transition: height 900ms var(--ease-out);
+  }
+
+  .station {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 16px;
+    align-items: start;
+    scroll-margin-top: calc(var(--nav-h) + 100px);
+  }
+
+  .station-hex {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 62px;
+    margin-top: 10px;
+    background: var(--bg-elevated);
+    box-shadow: inset 0 0 0 2px var(--tc);
+    color: var(--tc);
+    font-weight: 700;
+    transition:
+      background-color var(--dur-state),
+      transform var(--dur-state) var(--ease-spring);
+  }
+
+  .station-hex {
+    clip-path: none;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 62'%3E%3Cpolygon points='28,0 56,15.5 56,46.5 28,62 0,46.5 0,15.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    background: color-mix(in oklab, var(--tc) 16%, var(--bg-elevated));
+  }
+
+  .station-check {
+    display: none;
+  }
+
+  .station.is-done .station-hex {
+    background: var(--tc);
+    color: var(--bg);
+  }
+
+  .station.is-done .station-n {
+    display: none;
+  }
+
+  .station.is-done .station-check {
+    display: block;
+  }
+
+  /* Solo transform (se compone en la GPU); el resplandor es fijo para no recalcular
+     estilos 60 veces por segundo mientras la página está abierta */
+  .station.is-next .station-hex {
+    filter: drop-shadow(0 0 8px var(--tc));
+    animation: beacon 1.8s ease-in-out infinite;
+  }
+
+  @keyframes beacon {
+    50% {
+      transform: scale(1.1);
+    }
+  }
+
+  .station-card {
+    display: grid;
+    gap: 10px;
+    padding: 18px 20px;
+  }
+
+  .station.is-done .station-card {
+    border-color: color-mix(in oklab, var(--tc) 45%, transparent);
+  }
+
+  .station.is-next .station-card {
+    box-shadow: 0 0 0 1px var(--tc), 0 12px 40px -20px var(--tc);
+  }
+
+  .station-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .cert {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--tc);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .hours {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: var(--text-muted);
+  }
+
+  .station-card h3 {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .station-sum {
+    color: var(--text-muted);
+    max-width: 70ch;
+  }
+
+  .station-more summary {
+    cursor: pointer;
+    padding-block: 10px;
+    color: var(--signal);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    width: fit-content;
+  }
+
+  .station-detail {
+    display: grid;
+    gap: 18px;
+    padding-top: 14px;
+  }
+
+  @media (min-width: 900px) {
+    .station-detail {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .station-detail > :first-child {
+      grid-row: span 2;
+    }
+  }
+
+  .station-detail h4 {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: 0;
+  }
+
+  .objectives {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    font-size: var(--text-sm);
+  }
+
+  .objectives li {
+    position: relative;
+    padding-left: 18px;
+  }
+
+  .objectives li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 8px;
+    height: 9px;
+    background: var(--tc);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  .res {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .res-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+    font-size: var(--text-sm);
+    transition: border-color var(--dur-state);
+  }
+
+  .res-link:hover {
+    border-color: var(--tc);
+  }
+
+  .res-link span {
+    display: grid;
+    gap: 2px;
+  }
+
+  .res-link small {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .res-link :global(svg) {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .prereq {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .station-toggle {
+    justify-self: start;
+  }
+
+  .station-toggle[aria-pressed='true'] {
+    --btn-bg: var(--tc);
+    --btn-fg: var(--bg);
+    --btn-border: var(--tc);
+  }
+
+  .rm-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  @media (max-width: 560px) {
+    .station {
+      grid-template-columns: 40px 1fr;
+      gap: 10px;
+    }
+
+    .station-hex {
+      width: 40px;
+      height: 44px;
+    }
+
+    .circuit-line {
+      left: 19px;
+    }
+  }
+</style>

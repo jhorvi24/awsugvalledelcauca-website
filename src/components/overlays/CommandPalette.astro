@@ -1,0 +1,188 @@
+---
+import { Search } from '@lucide/astro';
+---
+
+<dialog class="palette" data-palette aria-label="Buscar y navegar">
+  <div class="palette-box glass" data-palette-form>
+    <label class="palette-search">
+      <Search size={18} aria-hidden="true" />
+      <span class="sr-only-focusable">Buscar charlas, cursos, hitos del roadmap o comandos</span>
+      <input
+        type="search"
+        name="q"
+        placeholder="Busca charlas, cursos, comandos…"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="palette-results"
+        aria-autocomplete="list"
+        data-palette-input
+      />
+      <kbd class="mono">Esc</kbd>
+    </label>
+    <ul id="palette-results" class="palette-results" role="listbox" aria-label="Resultados" data-palette-results></ul>
+    <p class="palette-foot mono">
+      <span><kbd>↑</kbd><kbd>↓</kbd> moverse</span>
+      <span><kbd>↵</kbd> abrir</span>
+      <span><kbd>`</kbd> terminal</span>
+    </p>
+  </div>
+</dialog>
+
+<style is:global>
+  .palette {
+    width: min(640px, calc(100% - 24px));
+    max-height: min(560px, 80dvh);
+    margin: 12dvh auto auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .palette::backdrop {
+    background: rgb(3 5 10 / 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .palette[open] .palette-box {
+    animation: pal-in var(--dur-enter) var(--ease-out);
+  }
+
+  @keyframes pal-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
+    }
+  }
+
+  .palette-box {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    max-height: min(560px, 80dvh);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.7);
+    overflow: hidden;
+  }
+
+  .palette-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .palette-search:focus-within {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .palette-search input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font-size: var(--text-lg);
+  }
+
+  .palette kbd {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  .palette-results {
+    overflow-y: auto;
+    padding: 8px;
+    margin: 0;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+
+  .palette-group {
+    padding: 10px 10px 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text);
+  }
+
+  .palette-item[aria-selected='true'] {
+    background: var(--bg-sunken);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .palette-type {
+    flex: none;
+    width: 64px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--signal);
+  }
+
+  .palette-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .palette-hint {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .palette-item mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .palette-empty {
+    padding: 28px 12px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .palette-foot {
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    margin: 0;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .palette-foot kbd {
+    margin-right: 3px;
+  }
+
+  @media (max-width: 520px) {
+    .palette-hint {
+      display: none;
+    }
+  }
+</style>

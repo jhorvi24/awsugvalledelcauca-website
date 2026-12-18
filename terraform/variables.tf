@@ -60,6 +60,18 @@ variable "github_repository" {
   default     = ""
 }
 
+variable "github_owner_id" {
+  description = "ID numerico (inmutable) del owner del repo. Fija el `sub` de OIDC contra repo-jacking. Vacio = comodin."
+  type        = string
+  default     = "86803333"
+}
+
+variable "github_repository_id" {
+  description = "ID numerico (inmutable) del repo. Ver: gh api repos/OWNER/REPO --jq .id. Vacio = comodin."
+  type        = string
+  default     = "1348048481"
+}
+
 variable "cloud_quest_allowed_origin" {
   description = "Origin permitido para CORS del formulario de Cloud Quest (dominio del sitio)"
   type        = string

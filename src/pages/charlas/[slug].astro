@@ -1,0 +1,524 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import { ArrowLeft, ArrowRight, Calendar, Clock, FileText, GitBranch, Share2 } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LiteYouTube from '../../components/content/LiteYouTube.astro';
+import TalkCard from '../../components/content/TalkCard.astro';
+import TalkPlaceholder from '../../components/content/TalkPlaceholder.astro';
+import BrandIcon from '../../components/ui/BrandIcon.astro';
+import Giscus from '../../components/community/Giscus.astro';
+import { LEVEL_LABEL, publishedTalks, relatedTalks, speakersById, tagLabel, talkUrl, ytThumb, type Talk } from '../../lib/content';
+import { formatDate } from '../../lib/events';
+import { SITE } from '../../lib/site';
+import { eventAnchor } from '../../lib/event-anchor';
+
+export const getStaticPaths = (async () => {
+  const talks = await publishedTalks();
+  return talks.map((talk, i) => ({
+    params: { slug: talk.id },
+    props: { talk, newer: talks[i - 1] ?? null, older: talks[i + 1] ?? null, all: talks },
+  }));
+}) satisfies GetStaticPaths;
+
+type Props = { talk: Talk; newer: Talk | null; older: Talk | null; all: Talk[] };
+const { talk, newer, older, all } = Astro.props as Props;
+const { data } = talk;
+const { Content } = await render(talk);
+const speakers = await speakersById();
+
+const credits = data.speakers
+  .map((ref) => speakers.get(ref.id))
+  .filter((s): s is NonNullable<typeof s> => Boolean(s))
+  .map((s) => ({ id: s.id, name: s.data.name, role: s.data.role, company: s.data.company, profile: s.data.consentPublish }));
+const related = relatedTalks(talk, all, 3);
+const relatedNames = (t: Talk) => t.data.speakers.map((s) => speakers.get(s.id)?.data.name).filter(Boolean) as string[];
+
+const pageUrl = new URL(talkUrl(talk), SITE.url).href;
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Charlas', item: new URL('/charlas/', SITE.url).href },
+      { '@type': 'ListItem', position: 3, name: data.title, item: pageUrl },
+    ],
+  },
+];
+if (data.youtubeId) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: data.title,
+    description: data.summary,
+    thumbnailUrl: [ytThumb(data.youtubeId, 'maxresdefault'), ytThumb(data.youtubeId, 'hqdefault')],
+    uploadDate: data.date.toISOString(),
+    embedUrl: `https://www.youtube.com/embed/${data.youtubeId}`,
+    contentUrl: `https://www.youtube.com/watch?v=${data.youtubeId}`,
+    ...(data.duration ? { duration: `PT${data.duration}M` } : {}),
+    inLanguage: 'es',
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    ...(credits.length ? { actor: credits.map((c) => ({ '@type': 'Person', name: c.name })) } : {}),
+  });
+}
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  type={data.youtubeId ? 'video.other' : 'article'}
+  image={data.youtubeId ? ytThumb(data.youtubeId, 'maxresdefault') : undefined}
+  jsonLd={jsonLd}
+>
+  {data.youtubeId && <link slot="head" rel="preconnect" href="https://i.ytimg.com" />}
+  <article class="talk wrap">
+    <nav class="crumbs" aria-label="Ruta de navegación">
+      <a href="/charlas/" class="crumb-back"><ArrowLeft size={16} aria-hidden="true" /> Todas las charlas</a>
+    </nav>
+
+    <div class="talk-top">
+      <div class="talk-video">
+        {
+          data.youtubeId ? (
+            <LiteYouTube id={data.youtubeId} title={data.title} awardKey={talk.id} vtName={`talk-${talk.id}`} />
+          ) : (
+            <div class="novideo" style={`view-transition-name:talk-${talk.id}`}>
+              <TalkPlaceholder tag={data.tags[0] ?? 'aws'} level={data.level} size="lg" note="Esta charla no tiene grabación publicada" />
+            </div>
+          )
+        }
+      </div>
+
+      <header class="talk-head">
+        <p class="meta">
+          <span class="level" data-level={data.level}>{data.level} · {LEVEL_LABEL[data.level]}</span>
+        </p>
+        <h1 class="title" style={`view-transition-name:talk-title-${talk.id}`}>{data.title}</h1>
+        <p class="summary">{data.summary}</p>
+
+        <dl class="facts">
+          <div>
+            <dt><Calendar size={16} aria-hidden="true" /><span class="sr-only-focusable">Fecha</span></dt>
+            <dd><time datetime={data.date.toISOString()}>{formatDate(data.date)}</time></dd>
+          </div>
+          {
+            data.duration && (
+              <div>
+                <dt>
+                  <Clock size={16} aria-hidden="true" />
+                  <span class="sr-only-focusable">Duración</span>
+                </dt>
+                <dd>{data.duration} minutos</dd>
+              </div>
+            )
+          }
+          {
+            data.event && (
+              <div class="fact-wide">
+                <dt>Evento</dt>
+                <dd>
+                  <a href={`/eventos/#${eventAnchor(data.event)}`} class="link">
+                    {data.event}
+                  </a>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+
+        {
+          credits.length > 0 && (
+            <section class="credits" aria-labelledby="credits-title">
+              <h2 id="credits-title" class="credits-title">
+                {credits.length === 1 ? 'Speaker' : 'Speakers'}
+              </h2>
+              <ul role="list">
+                {credits.map((c) => (
+                  <li class="credit">
+                    <span class="credit-hex hex" aria-hidden="true">
+                      {c.name
+                        .split(' ')
+                        .slice(0, 2)
+                        .map((w) => w[0])
+                        .join('')}
+                    </span>
+                    <span>
+                      {c.profile ? (
+                        <a href={`/speakers/${c.id}/`} class="credit-name link">
+                          {c.name}
+                        </a>
+                      ) : (
+                        <span class="credit-name">{c.name}</span>
+                      )}
+                      {(c.role || c.company) && <span class="credit-role">{[c.role, c.company].filter(Boolean).join(', ')}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        <div class="actions">
+          {
+            data.youtubeId && (
+              <a href={`https://www.youtube.com/watch?v=${data.youtubeId}`} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                <BrandIcon name="youtube" size={16} /> Ver en YouTube
+              </a>
+            )
+          }
+          {
+            data.slidesUrl && (
+              <a href={data.slidesUrl} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                <FileText size={16} aria-hidden="true" /> Slides
+              </a>
+            )
+          }
+          {
+            data.repoUrl && (
+              <a href={data.repoUrl} class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+                <GitBranch size={16} aria-hidden="true" /> Repositorio
+              </a>
+            )
+          }
+          <button type="button" class="btn btn-sm" data-share data-title={data.title}>
+            <Share2 size={16} aria-hidden="true" /> Compartir
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <div class="talk-main">
+      <div class="prose-ug body">
+        <Content />
+      </div>
+
+      <aside class="talk-side" aria-label="Temas de la charla">
+        <h2 class="side-title">Temas</h2>
+        <ul class="tags" role="list">
+          {
+            data.tags.map((t) => (
+              <li>
+                <a href={`/charlas/?tag=${encodeURIComponent(t)}`} class="chip">
+                  {tagLabel(t)}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="side-note">Ver la charla completa suma <b class="mono">+25 XP</b> a tu pasaporte.</p>
+      </aside>
+    </div>
+
+    <section id="comentarios" class="conversation" aria-labelledby="conv-title">
+      <h2 id="conv-title" class="block-title">Conversación</h2>
+      <Giscus />
+    </section>
+
+    {
+      related.length > 0 && (
+        <section class="related" aria-labelledby="rel-title">
+          <h2 id="rel-title" class="block-title">
+            Si te gustó, sigue con estas
+          </h2>
+          <ul class="related-grid" role="list">
+            {related.map((t) => (
+              <li>
+                <TalkCard talk={t} speakerNames={relatedNames(t)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <nav class="pager" aria-label="Charla anterior y siguiente">
+      {
+        older ? (
+          <a href={talkUrl(older)} class="pager-link panel spot" rel="prev">
+            <span class="pager-dir">
+              <ArrowLeft size={16} aria-hidden="true" /> Charla anterior
+            </span>
+            <span class="pager-title">{older.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newer && (
+          <a href={talkUrl(newer)} class="pager-link panel spot is-next" rel="next">
+            <span class="pager-dir">
+              Charla siguiente <ArrowRight size={16} aria-hidden="true" />
+            </span>
+            <span class="pager-title">{newer.data.title}</span>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>
+
+<script>
+  import { award, toast } from '../../scripts/passport-store';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const url = location.href;
+      const title = btn.dataset.title ?? document.title;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title, text: `${title} · AWS UG Valle del Cauca`, url });
+        } else {
+          await navigator.clipboard.writeText(url);
+          toast('<b>Enlace copiado</b><span>Compártelo con quien quieras.</span>', 'signal');
+        }
+        award('share_passport');
+      } catch {
+        /* el usuario canceló */
+      }
+    }),
+  );
+</script>
+
+<style>
+  .talk {
+    padding-top: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .crumbs {
+    margin-bottom: 1.25rem;
+  }
+
+  .crumb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    transition: color var(--dur-state);
+  }
+
+  .crumb-back:hover {
+    color: var(--signal);
+  }
+
+  .talk-top {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    align-items: start;
+  }
+
+  @media (min-width: 1100px) {
+    .talk-top {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+  }
+
+  .novideo {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .talk-head {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .title {
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .summary {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+
+  .facts > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .facts dt {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .facts dd {
+    margin: 0;
+  }
+
+  .fact-wide {
+    flex-basis: 100%;
+  }
+
+  .credits-title,
+  .side-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .credits ul {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+  }
+
+  .credit {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .credit > span:last-child {
+    display: grid;
+    line-height: 1.3;
+  }
+
+  .credit-hex {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 45px;
+    background: var(--bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--signal);
+  }
+
+  .credit-name {
+    font-weight: 600;
+  }
+
+  .credit-role {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .talk-main {
+    display: grid;
+    gap: 2rem;
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+    padding-top: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (min-width: 960px) {
+    .talk-main {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 4rem;
+    }
+
+    .talk-side {
+      position: sticky;
+      top: calc(var(--nav-h) + 32px);
+      align-self: start;
+    }
+  }
+
+  .body :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .side-note {
+    margin-top: 1.25rem;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .side-note b {
+    color: var(--cane);
+  }
+
+  .block-title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+  }
+
+  .conversation,
+  .related {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+
+  .related-grid {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+  }
+
+  @media (min-width: 720px) {
+    .related-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .pager {
+    display: grid;
+    gap: 12px;
+    margin-top: clamp(3rem, 6vw, 4rem);
+  }
+
+  @media (min-width: 720px) {
+    .pager {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pager-link {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px;
+  }
+
+  .pager-link.is-next {
+    text-align: right;
+    justify-items: end;
+  }
+
+  .pager-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    color: var(--signal);
+  }
+
+  .pager-title {
+    font-weight: 600;
+  }
+</style>

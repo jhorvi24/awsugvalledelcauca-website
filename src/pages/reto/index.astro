@@ -1,0 +1,583 @@
+---
+import { Play, RotateCcw, Share2, Zap } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DailyQuiz from '../../components/game/DailyQuiz.astro';
+import { loadQuiz } from '../quiz.json';
+import { LINKS } from '../../lib/site';
+
+const total = loadQuiz().length;
+---
+
+<BaseLayout
+  title="Reto AWS: pregunta del día y modo arcade"
+  description="Pon a prueba lo que sabes de AWS: una pregunta diaria con racha y un modo arcade de 60 segundos. Gana XP para tu Pasaporte Cloud."
+>
+  <header class="wrap r-hero">
+    <h1>¿Cuánto sabes de AWS?</h1>
+    <p>
+      Una pregunta al día para mantener la racha, y un modo arcade para cuando quieras más.{' '}
+      {total > 0 && `${total} preguntas de EC2 a Bedrock.`} ¿Ves un error o tienes una pregunta buena?{' '}
+      <a href={LINKS.discussions} class="link" target="_blank" rel="noopener noreferrer">Propón una corrección</a>.
+    </p>
+  </header>
+
+  <div class="wrap r-daily">
+    <DailyQuiz />
+  </div>
+
+  <section id="arcade" class="wrap arcade-wrap" aria-labelledby="arcade-title">
+    <div class="arcade panel" data-arcade data-state="intro">
+      <div class="arcade-grid grid-bg" aria-hidden="true"></div>
+
+      <!-- Intro -->
+      <div class="a-screen a-intro">
+        <h2 id="arcade-title">Modo arcade</h2>
+        <p>60 segundos. Todas las preguntas que puedas. Cada acierto seguido sube tu multiplicador; cada error te quita 5 segundos.</p>
+        <ul class="a-rules mono" role="list">
+          <li><b>+100</b> por acierto × combo</li>
+          <li><b>+2 s</b> por acierto</li>
+          <li><b>1–4</b> responde con el teclado</li>
+        </ul>
+        <div class="a-actions">
+          <button type="button" class="btn btn-primary" data-a-start><Play size={18} aria-hidden="true" /> Empezar</button>
+          <span class="a-best mono">Tu récord: <b data-a-best>0</b></span>
+        </div>
+      </div>
+
+      <!-- Anuncios para lectores de pantalla (siempre presente: también da el resultado final) -->
+      <p class="sr-only" data-a-sr aria-live="polite"></p>
+
+      <!-- Juego -->
+      <div class="a-screen a-play">
+        <div class="a-hud mono">
+          <span class="a-score">
+            <span class="sr-only-focusable">Puntaje</span>
+            <b data-a-score>0</b>
+          </span>
+          <span class="a-combo" data-a-combo><Zap size={16} aria-hidden="true" /> x<b data-a-mult>1</b></span>
+          <span class="a-time"><b data-a-time>60</b> s</span>
+        </div>
+        <div class="a-bar" aria-hidden="true"><span data-a-bar></span></div>
+        <p class="a-q" data-a-q aria-live="polite"></p>
+        <div class="a-opts" data-a-opts role="group" aria-label="Opciones"></div>
+        <span class="a-pop mono" data-a-pop aria-hidden="true"></span>
+      </div>
+
+      <!-- Fin -->
+      <div class="a-screen a-end">
+        <p class="a-end-kicker mono" data-a-record hidden>Nuevo récord</p>
+        <h2 class="a-final"><span class="mono" data-a-final>0</span> puntos</h2>
+        <p class="a-rank" data-a-rank></p>
+        <p class="a-stats mono" data-a-stats></p>
+        <div class="a-actions">
+          <button type="button" class="btn btn-primary" data-a-start><RotateCcw size={18} aria-hidden="true" /> Jugar otra vez</button>
+          <button type="button" class="btn" data-a-share><Share2 size={18} aria-hidden="true" /> Compartir</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { award, burst, getPassport, toast, updatePassport } from '../../scripts/passport-store';
+
+  type Q = { id: string; question: string; options: string[]; answer: number; explanation: string; service: string };
+  const root = document.querySelector<HTMLElement>('[data-arcade]')!;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const ROUND = 60;
+  const RANKS: [number, string][] = [
+    [0, 'Calentando motores. La próxima sale mejor.'],
+    [400, 'Buen ritmo. Ya suena a Practitioner.'],
+    [800, 'Nivel Associate: respondes con criterio.'],
+    [1500, 'Nivel Professional. Esto ya es arquitectura.'],
+    [2500, 'Leyenda del Valle. ¿Das la próxima charla?'],
+  ];
+
+  let bank: Q[] = [];
+  let deck: Q[] = [];
+  let score = 0;
+  let mult = 1;
+  let streak = 0;
+  let right = 0;
+  let answered = 0;
+  let timeLeft = ROUND;
+  let timer = 0;
+  let current: Q | null = null;
+  let locked = false;
+
+  const best = () => getPassport().arcadeBest;
+  $('[data-a-best]').textContent = String(best());
+
+  async function ensureBank() {
+    if (bank.length) return;
+    try {
+      bank = await (await fetch('/quiz.json')).json();
+    } catch {
+      bank = [];
+    }
+  }
+
+  function shuffle<T>(a: T[]) {
+    const b = [...a];
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [b[i], b[j]] = [b[j]!, b[i]!];
+    }
+    return b;
+  }
+
+  function setState(s: 'intro' | 'play' | 'end') {
+    root.dataset.state = s;
+  }
+
+  function hud() {
+    $('[data-a-score]').textContent = score.toLocaleString('es-CO');
+    $('[data-a-mult]').textContent = String(mult);
+    $('[data-a-time]').textContent = String(Math.ceil(timeLeft));
+    $('[data-a-bar]').style.transform = `scaleX(${Math.max(0, timeLeft / ROUND)})`;
+    $('[data-a-combo]').classList.toggle('hot', mult >= 3);
+    root.classList.toggle('low-time', timeLeft <= 10);
+  }
+
+  function next() {
+    if (!deck.length) deck = shuffle(bank);
+    current = deck.pop()!;
+    locked = false;
+    $('[data-a-q]').textContent = current.question;
+    const opts = $('[data-a-opts]');
+    opts.innerHTML = '';
+    current.options.forEach((text, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'a-opt';
+      b.innerHTML = `<span class="mono">${i + 1}</span><span></span>`;
+      b.lastElementChild!.textContent = text;
+      b.addEventListener('click', () => pick(i));
+      opts.append(b);
+    });
+    opts.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function pop(text: string, good: boolean) {
+    const p = $('[data-a-pop]');
+    p.textContent = text;
+    p.dataset.good = String(good);
+    p.classList.remove('go');
+    void p.offsetWidth;
+    p.classList.add('go');
+    // Para lectores de pantalla: solo el veredicto (el temporizador no se anuncia)
+    $('[data-a-sr]').textContent = good ? `Correcto, ${text}` : 'Incorrecto, menos 5 segundos';
+  }
+
+  function pick(i: number) {
+    if (locked || !current) return;
+    locked = true;
+    answered++;
+    const btns = [...$('[data-a-opts]').querySelectorAll<HTMLButtonElement>('button')];
+    const ok = i === current.answer;
+    btns[current.answer]?.setAttribute('data-state', 'right');
+    if (!ok) btns[i]?.setAttribute('data-state', 'wrong');
+    if (ok) {
+      right++;
+      streak++;
+      mult = Math.min(5, 1 + Math.floor(streak / 2));
+      const gained = 100 * mult;
+      score += gained;
+      timeLeft = Math.min(ROUND, timeLeft + 2);
+      pop(`+${gained}`, true);
+      if (mult >= 3) {
+        const r = btns[i]!.getBoundingClientRect();
+        burst(14, { x: r.left + r.width / 2, y: r.top });
+      }
+    } else {
+      streak = 0;
+      mult = 1;
+      timeLeft = Math.max(0, timeLeft - 5);
+      pop('−5 s', false);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        root.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 280 });
+    }
+    hud();
+    window.setTimeout(() => (timeLeft > 0 ? next() : end()), ok ? 380 : 900);
+  }
+
+  async function start() {
+    await ensureBank();
+    if (!bank.length) {
+      toast('<b>Sin preguntas</b><span>No pudimos cargar el banco de preguntas. Recarga la página.</span>', 'accent');
+      return;
+    }
+    score = 0;
+    mult = 1;
+    streak = 0;
+    right = 0;
+    answered = 0;
+    timeLeft = ROUND;
+    deck = shuffle(bank);
+    setState('play');
+    hud();
+    next();
+    let last = performance.now();
+    clearInterval(timer);
+    timer = window.setInterval(() => {
+      const now = performance.now();
+      timeLeft -= (now - last) / 1000;
+      last = now;
+      hud();
+      if (timeLeft <= 0) end();
+    }, 100);
+  }
+
+  function end() {
+    clearInterval(timer);
+    if (root.dataset.state !== 'play') return;
+    timeLeft = 0;
+    setState('end');
+    const prevBest = best();
+    const record = score > prevBest;
+    updatePassport((s) => {
+      s.arcadeBest = Math.max(s.arcadeBest, score);
+    });
+    if (right > 0) award('arcade_correct', undefined, { xp: Math.min(60, right * 5) });
+    award('arcade_finish', undefined, { xp: 20 });
+    $('[data-a-final]').textContent = score.toLocaleString('es-CO');
+    $('[data-a-record]').hidden = !record;
+    $('[data-a-rank]').textContent = [...RANKS].reverse().find(([min]) => score >= min)![1];
+    $('[data-a-stats]').textContent = `${right} de ${answered} correctas · récord ${Math.max(prevBest, score).toLocaleString('es-CO')}`;
+    $('[data-a-best]').textContent = String(Math.max(prevBest, score));
+    if (record && score > 0) burst(120);
+    $('[data-a-sr]').textContent = `Fin del juego: ${score.toLocaleString('es-CO')} puntos, ${right} de ${answered} correctas.`;
+    root.querySelector<HTMLButtonElement>('.a-end [data-a-start]')?.focus();
+  }
+
+  root.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t.closest('[data-a-start]')) start();
+    if (t.closest('[data-a-share]')) {
+      const text = `Hice ${score.toLocaleString('es-CO')} puntos en el modo arcade del AWS UG Valle ⚡ ${right}/${answered} correctas. ¿Me superas?\n${location.origin}/reto/#arcade`;
+      (navigator.share ? navigator.share({ text }) : navigator.clipboard.writeText(text).then(() => toast('<b>Copiado</b><span>Reta a alguien.</span>', 'signal')))
+        .then(() => award('share_passport'))
+        .catch(() => {});
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (root.dataset.state !== 'play') return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= 4) {
+      e.preventDefault();
+      pick(n - 1);
+    }
+  });
+</script>
+
+<style>
+  .r-hero {
+    padding-block: clamp(3rem, 7vw, 5.5rem) 2.5rem;
+  }
+
+  .r-hero h1 {
+    font-size: var(--text-5xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    max-width: 12ch;
+  }
+
+  .r-hero p {
+    margin-top: 1.25rem;
+    max-width: 60ch;
+    font-size: var(--text-lg);
+    color: var(--text-muted);
+  }
+
+  .arcade-wrap {
+    margin-top: 2rem;
+    scroll-margin-top: calc(var(--nav-h) + 30px);
+  }
+
+  .arcade {
+    position: relative;
+    min-height: 480px;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    overflow: hidden;
+    border-color: color-mix(in oklab, var(--lilac) 35%, var(--border));
+    background:
+      radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--lilac) 14%, transparent), transparent 60%),
+      var(--bg-elevated);
+  }
+
+  .arcade-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  .a-screen {
+    position: relative;
+    display: none;
+    gap: 1.25rem;
+  }
+
+  [data-state='intro'] .a-intro,
+  [data-state='play'] .a-play,
+  [data-state='end'] .a-end {
+    display: grid;
+    animation: screen-in 400ms var(--ease-out);
+  }
+
+  @keyframes screen-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  .a-intro h2,
+  .a-final {
+    font-size: var(--text-4xl);
+    font-weight: 700;
+  }
+
+  .a-intro p {
+    max-width: 52ch;
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .a-rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .a-rules li {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+  }
+
+  .a-rules b {
+    color: var(--lilac);
+  }
+
+  .a-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+  }
+
+  .a-best {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .a-best b {
+    color: var(--text);
+  }
+
+  .a-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .a-score b {
+    font-size: var(--text-3xl);
+    color: var(--text);
+  }
+
+  .a-combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    transition:
+      color var(--dur-state),
+      box-shadow var(--dur-state);
+  }
+
+  .a-combo b {
+    font-size: var(--text-lg);
+    color: var(--text);
+  }
+
+  .a-combo.hot {
+    color: var(--lilac);
+    border-color: var(--lilac);
+    box-shadow: 0 0 24px -6px var(--lilac);
+    animation: hot 600ms ease-in-out infinite alternate;
+  }
+
+  @keyframes hot {
+    to {
+      transform: scale(1.06);
+    }
+  }
+
+  .a-time b {
+    font-size: var(--text-2xl);
+    color: var(--text);
+  }
+
+  .low-time .a-time b {
+    color: var(--coral);
+  }
+
+  .a-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .a-bar span {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--lilac), var(--signal));
+    transition: transform 100ms linear;
+  }
+
+  .low-time .a-bar span {
+    background: var(--coral);
+  }
+
+  .a-q {
+    min-height: 3.2em;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.3;
+    max-width: 40ch;
+  }
+
+  .a-opts {
+    display: grid;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .a-opts {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .a-opts :global(.a-opt) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-sunken);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-micro),
+      transform var(--dur-micro);
+  }
+
+  .a-opts :global(.a-opt:hover) {
+    border-color: var(--lilac);
+    transform: translateY(-2px);
+  }
+
+  .a-opts :global(.a-opt .mono) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .a-opts :global(.a-opt[data-state='right']) {
+    border-color: var(--cane);
+    background: color-mix(in oklab, var(--cane) 16%, var(--bg-sunken));
+  }
+
+  .a-opts :global(.a-opt[data-state='wrong']) {
+    border-color: var(--coral);
+    background: color-mix(in oklab, var(--coral) 14%, var(--bg-sunken));
+  }
+
+  .a-pop {
+    position: absolute;
+    right: 0;
+    top: 60px;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .a-pop[data-good='true'] {
+    color: var(--cane);
+  }
+
+  .a-pop[data-good='false'] {
+    color: var(--coral);
+  }
+
+  .a-pop:global(.go) {
+    animation: pop-up 700ms var(--ease-out);
+  }
+
+  @keyframes pop-up {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.8);
+    }
+    20% {
+      opacity: 1;
+      transform: translateY(0) scale(1.1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-30px);
+    }
+  }
+
+  .a-end {
+    justify-items: start;
+  }
+
+  .a-end-kicker {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--lilac);
+    color: #070a12;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .a-final .mono {
+    color: var(--lilac);
+  }
+
+  .a-rank {
+    font-size: var(--text-xl);
+  }
+
+  .a-stats {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+</style>
