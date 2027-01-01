@@ -21,8 +21,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource-variable/unbounded':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@lucide/astro':
         specifier: ^1.96.0
         version: 1.96.0(astro@7.5.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
@@ -318,8 +318,8 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
-  '@fontsource-variable/unbounded@5.3.1':
-    resolution: {integrity: sha512-05+bMKGnxFdMNZwlXijz5sETGkd5/pWTGkNPS9FVLzzFmFA/88J8wMBt+vQTT7Ta6dcnXwm7m0h1cWeSVN0/Pw==}
+  '@fontsource-variable/unbounded@6.0.1':
+    resolution: {integrity: sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw==}
 
   '@fontsource/press-start-2p@5.3.1':
     resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
@@ -2369,7 +2369,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
-  '@fontsource-variable/unbounded@5.3.1': {}
+  '@fontsource-variable/unbounded@6.0.1': {}
 
   '@fontsource/press-start-2p@5.3.1': {}
 
