@@ -46,8 +46,8 @@ importers:
         specifier: ^0.9.12
         version: 0.9.12(prettier@3.10.2)(typescript@6.0.3)
       '@fontsource/press-start-2p':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -321,8 +321,8 @@ packages:
   '@fontsource-variable/unbounded@5.3.1':
     resolution: {integrity: sha512-05+bMKGnxFdMNZwlXijz5sETGkd5/pWTGkNPS9FVLzzFmFA/88J8wMBt+vQTT7Ta6dcnXwm7m0h1cWeSVN0/Pw==}
 
-  '@fontsource/press-start-2p@5.3.1':
-    resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
+  '@fontsource/press-start-2p@6.0.0':
+    resolution: {integrity: sha512-4xZ+lrIyzPSVJQgDDFPBzlDjkdw97XZfw/lEYdX3CXbNYcntlcApcTdNbGLvWa6FPP5EywfxIKR5SxoD40KV+w==}
 
   '@html-validate/stylish@6.2.0':
     resolution: {integrity: sha512-KBuDUKbUGGQ2BE5Ld2dYB5vrs7OHga5mm5igrafdK8qySPWV0fhsV8uKfsBb6TYSMtzPrM8/7+EaZ6i15R78bQ==}
@@ -2371,7 +2371,7 @@ snapshots:
 
   '@fontsource-variable/unbounded@5.3.1': {}
 
-  '@fontsource/press-start-2p@5.3.1': {}
+  '@fontsource/press-start-2p@6.0.0': {}
 
   '@html-validate/stylish@6.2.0': {}
 
